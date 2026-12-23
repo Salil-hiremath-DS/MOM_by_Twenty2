@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>M.O.M by Twenty2</title>
+<link rel="icon" href="/static/favicon.png">
+<meta name="description" content="M.O.M, Shiprocket's in-house notetaker for Google Meet, powered by Twenty2.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: the M.O.M minutes page itself (brand bar, title, chips, ribbon, two-column panels, clickable transcript, player dock);
+   here the "meeting" is the MOM demo and its chapters play the part of speakers */
+:root {
+  --paper: #fafafa; --surface: #ffffff; --ink: #101828; --muted: #667085; --hair: #eaecf0;
+  --accent: #0f0f10; --accent-soft: #f2f4f7; --on-accent: #ffffff; --mark: #fef0c7; --live: #12b76a;
+  --body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r-lg: 16px; --r-sm: 10px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #0f0f10; --surface: #18181b; --ink: #f5f5f6; --muted: #98a2b3; --hair: #26272b;
+  --accent: #ffffff; --accent-soft: #1f1f23; --on-accent: #0f0f10; --mark: #4e3a10; --live: #32d583; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --paper: #0f0f10; --surface: #18181b; --ink: #f5f5f6; --muted: #98a2b3; --hair: #26272b;
+  --accent: #ffffff; --accent-soft: #1f1f23; --on-accent: #0f0f10; --mark: #4e3a10; --live: #32d583; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; } img { max-width: 100%; } [hidden] { display: none !important; }
+footer a { color: var(--muted); }
+body { background: var(--paper); color: var(--ink); font: 16px/1.6 var(--body); -webkit-font-smoothing: antialiased; }
+main { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 150px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 36px; }
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand .face { height: 34px; width: 34px; border-radius: 50%; border: 1px solid var(--hair); display: block; }
+.brand .wm { height: 24px; display: block; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .brand .wm { filter: invert(1); } }
+:root[data-theme="dark"] .brand .wm { filter: invert(1); }
+.brand span { font: 600 15px/1 var(--body); padding-left: 14px; border-left: 1px solid var(--hair); color: var(--muted); }
+.status { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; color: var(--live); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--live); animation: pulse 1.8s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 60%, transparent); } 70% { box-shadow: 0 0 0 9px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+h1 { font: 700 clamp(28px, 4.2vw, 40px)/1.15 var(--body); letter-spacing: -0.025em; margin: 0 0 6px; text-wrap: balance; }
+.when { color: var(--muted); margin: 0 0 18px; }
+.people { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+.person { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border-radius: 99px; background: var(--surface); border: 1px solid var(--hair);
+  font: 500 14px/1.4 var(--body); color: var(--ink); cursor: pointer; }
+.person:hover { border-color: var(--muted); }
+.person.on { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.person time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.swatch { width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; color: #fff; font: 700 10px/1 var(--body); }
+.stats { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--muted); font-size: 14px; margin: -6px 0 20px; }
+.stats b { color: var(--ink); font-weight: 600; }
+.ribbon { margin: 0 0 34px; }
+.ribbon-bar { position: relative; height: 34px; border-radius: 9px; background: var(--surface); border: 1px solid var(--hair); overflow: hidden; }
+.ribbon-bar button { position: absolute; top: 5px; bottom: 5px; border-radius: 3px; border: 0; padding: 0; cursor: pointer; }
+.ribbon-bar .head { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--ink); pointer-events: none; }
+.ribbon-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+.col { display: grid; gap: 22px; min-width: 0; }
+.panel { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r-lg); padding: 24px 26px; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); min-width: 0; }
+.panel h2 { font: 600 18px/1.3 var(--body); margin: 0 0 12px; letter-spacing: -0.01em; }
+.points { margin: 0; padding-left: 20px; } .points li { margin: 0 0 10px; } .points li:last-child { margin-bottom: 0; } .points li::marker { color: var(--accent); }
+.points b { font-weight: 600; }
+.rec video { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 12px; background: var(--accent-soft); cursor: pointer; }
+.rec p { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+
+.actions-panel { position: sticky; top: calc(20px + env(safe-area-inset-top, 0px)); }
+.todo { list-style: none; margin: 0; padding: 0; }
+.todo li { display: grid; grid-template-columns: 22px 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--hair); }
+.todo li:first-child { border-top: 0; padding-top: 2px; }
+.todo input { width: 18px; height: 18px; margin-top: 4px; accent-color: var(--accent); }
+.todo .owner { font-weight: 600; display: block; } .todo .due { color: var(--muted); font-size: 14px; display: block; }
+.todo li.done .task { text-decoration: line-through; color: var(--muted); }
+.tools { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+button.btn { font: 600 14px/1 var(--body); padding: 11px 18px; border-radius: 999px; border: 1px solid var(--hair); background: var(--surface); color: var(--ink); cursor: pointer; }
+button.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.btn:hover { border-color: var(--muted); } button.btn.primary:hover { opacity: .88; }
+
+details.transcript summary { cursor: pointer; font: 600 18px/1.3 var(--body); list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+details.transcript summary::-webkit-details-marker { display: none; }
+details.transcript summary::after { content: "Show"; font: 600 14px var(--body); color: var(--muted); }
+details.transcript[open] summary::after { content: "Hide"; }
+.tbar { display: flex; gap: 12px; align-items: center; margin: 16px 0 8px; flex-wrap: wrap; }
+.search { flex: 1 1 240px; padding: 11px 18px; border-radius: 999px; border: 1px solid var(--hair); background: var(--paper); color: var(--ink); font: inherit; min-width: 0; }
+.follow { font: 600 13px var(--body); color: var(--muted); display: inline-flex; gap: 7px; align-items: center; cursor: pointer; }
+.follow input { accent-color: var(--ink); }
+.line { display: grid; grid-template-columns: 54px 1fr; gap: 12px; cursor: pointer; border-radius: 12px; padding: 8px 10px; margin: 0 -10px; transition: background .15s; }
+.line + .line { box-shadow: 0 -1px 0 var(--hair); }
+.line:hover { background: var(--accent-soft); }
+.line.now { background: color-mix(in srgb, var(--live) 13%, transparent); box-shadow: none; }
+.line.now time { color: var(--ink); font-weight: 600; }
+.line time { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; padding-top: 3px; }
+.line b { font-weight: 600; margin-right: 6px; }
+.line[hidden] { display: none; }
+mark { background: var(--mark); color: inherit; border-radius: 3px; }
+.none { color: var(--muted); margin: 8px 0 0; }
+
+footer { margin-top: 44px; color: var(--muted); font-size: 13px; }
+
+/* player dock */
+.dock { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: min(1040px, calc(100% - 32px)); z-index: 4;
+  display: grid; grid-template-columns: auto auto 1fr auto auto auto; gap: 12px; align-items: center; padding: 10px 14px;
+  background: var(--surface); border: 1px solid var(--hair); border-radius: 22px; box-shadow: 0 18px 40px -18px rgba(16, 24, 40, .35); }
+.play { width: 46px; height: 46px; border-radius: 50%; padding: 0; display: grid; place-items: center; background: var(--accent); border: 0; color: var(--on-accent); cursor: pointer; }
+.play svg { width: 18px; height: 18px; fill: currentColor; }
+.dock .btn { padding: 9px 11px; font-size: 13px; }
+.wave { position: relative; height: 46px; cursor: pointer; touch-action: none; outline-offset: 4px; min-width: 0; }
+.wave canvas { width: 100%; height: 100%; display: block; }
+.wave .tip { position: absolute; bottom: calc(100% + 8px); transform: translateX(-50%); background: var(--ink); color: var(--paper); font: 600 12px/1.2 var(--body);
+  padding: 6px 9px; border-radius: 9px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; }
+.wave:hover .tip { opacity: 1; }
+.ptime { font: 600 13px/1 var(--body); font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+@media (max-width: 680px) { .dock { grid-template-columns: auto 1fr auto; } .dock .opt { display: none; } }
+.toast { position: fixed; left: 50%; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--paper);
+  padding: 10px 16px; border-radius: 99px; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 5; }
+.toast.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .dot { animation: none; } .line, .toast { transition: none; } }
+</style>
+</head>
+<body>
+
+<main>
+  <header class="top">
+    <div class="brand"><img class="face" src="/static/mom_face.png?v=4" alt=""><img class="wm" src="/static/twenty2.png" alt="Twenty2"><span>M.O.M</span></div>
+    <span class="status"><span class="dot"></span>Live for the product team</span>
+  </header>
+
+  <h1>Your meetings, written up for you</h1>
+  <p class="when">Minutes of Meeting for Google Meet. Built in-house, powered by Twenty2.</p>
+  <div class="people" id="chapters" aria-label="Chapters of the demo"></div>
+  <div class="stats"><span><b>78 s</b> demo</span><span><b>3</b> languages</span><span><b>1 min</b> to install</span><span><b>0</b> outside notetakers</span></div>
+  <div class="ribbon"><div class="ribbon-bar" id="ribbon"><span class="head" id="head"></span></div><div class="ribbon-scale"><span>0:00</span><span>0:39</span><span>1:18</span></div></div>
+
+  <div class="grid">
+    <div class="col">
+      <section class="panel rec">
+        <h2>Recording</h2>
+        <video id="vid" playsinline preload="metadata" poster="/static/mom-poster.jpg" src="/static/mom-demo.mp4" aria-label="MOM demo video"></video>
+        <p>The meeting in the demo is a made-up example.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Summary</h2>
+        <ul class="points">
+          <li><b>Joins on its own.</b> Turn on auto-join and MOM joins every Meet on your calendar at the start time, or send it to any meeting with one click.</li>
+          <li><b>Hears everyone.</b> English, Hindi and Hinglish, with each speaker's name.</li>
+          <li><b>Writes the minutes.</b> Summary, decisions and action items with owners, a few minutes after the call ends.</li>
+          <li><b>Keeps the recording.</b> Replay any meeting, or click a line in the transcript to hear that moment, just like on this page.</li>
+          <li><b>Remembers last week.</b> Your recent meetings stay one click away in the Calendar side panel.</li>
+          <li><b>Knows when to leave.</b> It leaves once nobody who was invited is left in the call. If nobody lets it in, press Rejoin.</li>
+        </ul>
+      </section>
+
+      <section class="panel">
+        <h2>Decisions</h2>
+        <ul class="points">
+          <li>No outside notetaker app joins our calls. MOM's own bot runs on our server.</li>
+          <li>Transcripts come from our own speech model, SR-STT.</li>
+          <li>Minutes are written by a model on our own GPU server.</li>
+          <li>Recordings and transcripts stay on our servers, with encrypted backups.</li>
+          <li>Only the meeting's invitees can open the minutes, and recording can be switched off for any meeting.</li>
+        </ul>
+      </section>
+
+      <section class="panel">
+        <details class="transcript" open>
+          <summary>Full transcript</summary>
+          <div class="tbar">
+            <label for="q" hidden>Search the transcript</label>
+            <input class="search" id="q" type="search" placeholder="Search the transcript" autocomplete="off">
+            <label class="follow"><input type="checkbox" id="follow" checked> Follow playback</label>
+          </div>
+          <div id="lines"></div>
+          <p class="none" id="none" hidden>No line matches that search.</p>
+        </details>
+      </section>
+    </div>
+
+    <aside class="panel actions-panel">
+      <h2>Action items</h2>
+      <ul class="todo" id="todo"></ul>
+      <div class="tools">
+        <button class="btn primary" id="playDemo" type="button">Play the demo</button>
+        <button class="btn" id="copy" type="button">Copy install steps</button>
+      </div>
+    </aside>
+  </div>
+
+  <footer><nav style="display:flex;gap:18px;flex-wrap:wrap"><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></footer>
+</main>
+
+<div class="dock" id="dock">
+  <button class="play" id="pp" type="button" aria-label="Play the demo"></button>
+  <button class="btn opt" id="back" type="button" aria-label="Back 10 seconds">−10s</button>
+  <div class="wave" id="wave" tabindex="0" role="slider" aria-label="Seek in the demo" aria-valuemin="0" aria-valuemax="78"><canvas id="cv"></canvas><span class="tip" id="tip"></span></div>
+  <span class="ptime" id="pt">0:00 / 1:18</span>
+  <button class="btn opt" id="sp" type="button" aria-label="Playback speed">1×</button>
+  <button class="btn opt" id="fs" type="button">Full screen</button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="application/json" id="peaks">{"duration":78.3,"peaks":[0.0,0.0,0.0,0.01,0.658,0.401,0.757,0.601,0.564,0.606,0.441,0.178,0.796,0.599,0.104,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.2,0.849,0.106,1.0,0.45,0.14,0.001,0.0,0.785,0.72,0.445,0.957,0.602,0.305,0.086,0.323,0.749,0.503,0.806,0.177,0.582,0.372,0.423,0.266,0.055,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.007,0.37,0.667,1.0,0.644,0.478,0.509,0.951,0.468,0.168,0.515,0.374,0.132,0.002,0.717,0.611,0.402,0.679,0.356,0.6,0.659,0.381,0.033,0.68,0.719,0.349,0.663,0.723,0.438,0.431,0.039,0.008,0.228,0.804,0.962,0.229,0.432,0.94,0.434,0.187,0.569,0.384,0.151,0.031,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.279,0.605,0.536,0.766,0.043,0.534,0.169,0.449,0.529,0.989,0.269,0.146,0.011,0.0,0.0,0.0,0.0,0.007,1.0,0.745,0.567,0.26,0.819,0.924,0.65,0.274,0.232,0.219,0.279,0.553,0.295,0.829,0.652,0.634,0.253,0.148,0.161,0.573,0.451,0.389,0.509,0.435,0.362,0.384,0.026,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.355,0.747,0.546,0.837,0.543,0.837,0.436,0.289,0.146,0.328,0.303,0.311,0.123,0.912,0.376,0.752,0.388,0.209,0.462,0.19,0.388,0.154,0.032,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.234,0.66,0.445,0.518,0.875,0.628,0.576,0.148,0.403,0.392,0.301,0.757,0.405,0.052,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.555,0.203,0.657,0.417,0.7,0.449,0.156,0.001,0.084,0.999,0.681,0.729,0.512,0.368,0.194,0.135,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.051,0.503,0.636,0.909,0.453,0.579,0.276,0.358,0.516,0.491,0.633,0.102,0.065,0.656,0.908,0.656,0.383,0.168,0.181,0.236,0.053,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.225,0.398,0.285,0.421,0.058,0.003,0.004,0.484,0.804,0.764,0.806,0.68,0.508,0.146,0.795,0.751,0.105,0.685,0.583,0.578,0.408,0.682,0.333,0.735,0.298,0.058,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.238,0.695,0.591,0.02,0.174,0.807,0.469,0.69,0.617,0.464,0.031,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.001,0.083,0.479,0.735,0.393,0.682,0.82,0.465,0.535,0.501,0.006,0.212,0.938,0.376,0.835,0.394,0.499,0.395,0.903,0.769,0.453,0.714,0.344,0.558,0.529,0.383,0.198,0.232,0.755,0.313,0.617,0.43,0.136,0.142,0.001,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.676,0.604,0.526,0.604,0.712,0.927,0.432,0.416,0.373,0.01,0.016,0.633,0.43,0.862,0.755,0.698,0.426,0.421,0.296,0.386,0.357,0.012,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.599,0.461,0.723,0.349,0.133,0.154,0.526,0.942,0.666,0.248,0.052,0.48,0.239,0.863,0.617,0.1,0.05,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.45,0.263,0.672,0.418,0.372,0.375,0.691,0.449,0.529,0.673,0.19,0.945,0.522,0.357,0.577,0.596,0.142,0.58,0.593,0.239,0.535,0.052,0.019,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.33,0.96,1.0,0.253,0.679,0.791,0.572,0.182,0.794,0.874,0.254,0.226,0.823,0.845,0.177,0.015,0.146,0.868,0.736,0.686,0.151,0.267,0.55,0.578,0.803,0.179,0.458,0.814,0.599,0.15,0.381,0.326,0.47,0.311,0.592,0.194,0.183,0.051,0.025,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.013,0.556,0.235,0.98,0.762,0.507,0.329,0.179,0.371,0.522,0.769,0.424,0.919,0.394,0.278,0.533,0.358,0.088,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.025,0.862,0.602,0.15,0.082,0.429,0.542,0.562,0.49,0.435,0.066,0.01,0.1,1.0,0.897,0.801,0.78,0.377,0.033,0.709,0.917,0.195,0.495,0.512,0.247,0.062,0.002,0.0,0.0,0.0,0.0,0.0,0.0,0.002,0.589,0.559,0.468,0.769,0.763,0.617,0.066,0.011,0.008,0.717,0.766,0.605,0.391,0.61,0.35,0.308,0.007,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]}</script>
+<script>
+const $ = (id) => document.getElementById(id);
+const CH = [
+  {n: "Meet MOM", t0: 0, t1: 12.6, c: "#6941c6"}, {n: "Install", t0: 12.6, t1: 40.6, c: "#175cd3"},
+  {n: "Use it", t0: 40.6, t1: 52.6, c: "#0e9384"}, {n: "In the meeting", t0: 52.6, t1: 60.0, c: "#c11574"},
+  {n: "Minutes", t0: 60.0, t1: 70.3, c: "#dc6803"}, {n: "Get it", t0: 70.3, t1: 78.3, c: "#4ca30d"}];
+const SAID = [
+  [0.45, "Every meeting has a story."], [2.7, "Meet MOM. Minutes of Meeting, powered by Twenty2."],
+  [6.9, "It joins your Google Meet calls, understands English, Hindi and Hinglish, and writes the minutes for you."],
+  [13.15, "Setting it up takes one minute."], [15.35, "In Google Calendar, click the plus on the right, to get add-ons."],
+  [19.65, "Choose the Internal apps filter, made just for Shiprocket."], [23.8, "Select MOM by Twenty2."],
+  [27.5, "Hit Install, then Continue."], [31.9, "Sign in with your Shiprocket account, and allow access."],
+  [36.55, "That's it. MOM now lives in your Calendar side panel."], [41.0, "Now, let it do the work."],
+  [43.25, "Switch on auto-join, and it joins every meeting on your calendar, right on time."],
+  [48.4, "Or open any meeting, and send it in with one click."], [53.3, "When it asks to join, just admit it."],
+  [56.4, "It listens to everyone, and takes notes while you talk."],
+  [60.55, "Your minutes are ready the moment you hang up: summary, decisions, owners, and the full transcript."],
+  [66.45, "Click any line, to hear that moment again."], [71.0, "MOM, by Twenty2. Your meetings, written up for you."],
+  [75.05, "Get it in one minute, from Google Calendar."]];
+const STEPS = [
+  ["Open Google Calendar and click + (Get add-ons) on the right", 15.35], ["Click the Internal apps filter", 19.65],
+  ["Pick M.O.M by Twenty2 and click Install", 23.8], ["Sign in with your Shiprocket account and click Allow", 31.9],
+  ["Open MOM in the side panel and turn on auto-join", 43.25]];
+const chapterAt = (t) => CH.find((c) => t >= c.t0 && t < c.t1) || CH[CH.length - 1];
+const clock = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+let toastT = 0;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 1800); }
+
+const V = $("vid"); let DUR = 78.3; let PEAKS = [];
+try { PEAKS = JSON.parse($("peaks").textContent).peaks || []; } catch (e) { PEAKS = []; }
+
+// chapters as the "people" chips and the timeline ribbon
+CH.forEach((c, i) => {
+  const b = document.createElement("button"); b.type = "button"; b.className = "person"; b.dataset.i = i;
+  b.innerHTML = `<span class="swatch" style="background:${c.c}">${i + 1}</span>${esc(c.n)} <time>${clock(c.t0)}</time>`;
+  b.onclick = () => seek(c.t0 + 0.01, true); $("chapters").appendChild(b);
+  const r = document.createElement("button"); r.type = "button"; r.title = `${c.n}, ${clock(c.t0)}`; r.setAttribute("aria-label", `Jump to ${c.n}`);
+  r.style.left = (c.t0 / DUR * 100) + "%"; r.style.width = `calc(${(c.t1 - c.t0) / DUR * 100}% - 2px)`; r.style.background = c.c;
+  r.onclick = () => seek(c.t0 + 0.01, true); $("ribbon").insertBefore(r, $("head"));
+});
+
+// transcript
+const LINES = SAID.map(([t, text]) => {
+  const c = chapterAt(t), el = document.createElement("div"); el.className = "line"; el.tabIndex = 0;
+  el.innerHTML = `<time>${clock(t)}</time><div><b style="color:${c.c}">${esc(c.n)}</b><span class="tx">${esc(text)}</span></div>`;
+  el.onclick = () => seek(t, true); el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); seek(t, true); } };
+  $("lines").appendChild(el); return {t, text, el, tx: el.querySelector(".tx")};
+});
+$("q").addEventListener("input", () => {
+  const q = $("q").value.trim().toLowerCase(); let shown = 0;
+  for (const L of LINES) {
+    const hit = !q || L.text.toLowerCase().includes(q); L.el.hidden = !hit; if (hit) shown++;
+    if (!q) { L.tx.textContent = L.text; continue; }
+    const i = L.text.toLowerCase().indexOf(q);
+    L.tx.innerHTML = i < 0 ? esc(L.text) : esc(L.text.slice(0, i)) + "<mark>" + esc(L.text.slice(i, i + q.length)) + "</mark>" + esc(L.text.slice(i + q.length));
+  }
+  $("none").hidden = shown > 0;
+});
+
+// action items = the install steps (ticks are remembered in this browser only)
+let ticked = {};
+try { ticked = JSON.parse(localStorage.getItem("mom-intro-steps") || "{}"); } catch (e) { ticked = {}; }
+STEPS.forEach(([s, t], i) => {
+  const li = document.createElement("li"); if (ticked[i]) li.classList.add("done");
+  li.innerHTML = `<input type="checkbox" id="st${i}" ${ticked[i] ? "checked" : ""} aria-label="Done: ${esc(s)}"><label for="st${i}"><span class="owner">You</span><span class="task">${esc(s)}</span><span class="due">Today, ${clock(t)} in the demo</span></label>`;
+  li.querySelector("input").onchange = (e) => { ticked[i] = e.target.checked; li.classList.toggle("done", e.target.checked);
+    try { localStorage.setItem("mom-intro-steps", JSON.stringify(ticked)); } catch (err) {} };
+  $("todo").appendChild(li);
+});
+$("copy").onclick = () => {
+  const text = "Get MOM in Google Calendar:\n" + STEPS.map(([s], i) => `${i + 1}. ${s}`).join("\n");
+  const fallback = () => { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); toast("Press Ctrl or Cmd + C to copy"); setTimeout(() => ta.remove(), 4000); };
+  try { navigator.clipboard.writeText(text).then(() => toast("Install steps copied"), fallback); } catch (e) { fallback(); }
+};
+
+// player
+const ICON_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.5" height="14" rx="1.2"/><rect x="13.5" y="5" width="4.5" height="14" rx="1.2"/></svg>';
+$("pp").innerHTML = ICON_PLAY;
+const cv = $("cv"), wave = $("wave"), tip = $("tip"); let hoverX = -1, lastNow = -1;
+function draw() {
+  const w = cv.clientWidth, h = cv.clientHeight, dpr = devicePixelRatio || 1; if (!w) return;
+  cv.width = w * dpr; cv.height = h * dpr; const g = cv.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+  const n = Math.max(24, Math.floor(w / 4)), pos = V.currentTime / DUR, css = getComputedStyle(document.documentElement);
+  for (let i = 0; i < n; i++) {
+    const f = i / n, pk = PEAKS.length ? PEAKS[Math.min(PEAKS.length - 1, Math.floor(f * PEAKS.length))] : 0.15;
+    const bh = Math.max(3, pk * (h - 6)), x = i * (w / n), bw = Math.max(1.5, w / n - 1.5), y = (h - bh) / 2, r = Math.min(bw / 2, 2);
+    g.globalAlpha = f <= pos ? 1 : 0.38; g.fillStyle = chapterAt(f * DUR).c;
+    g.beginPath(); g.roundRect ? g.roundRect(x, y, bw, bh, r) : g.rect(x, y, bw, bh); g.fill();
+  }
+  g.globalAlpha = 1; g.fillStyle = css.getPropertyValue("--ink").trim() || "#101828"; g.fillRect(Math.round(pos * w) - 1, 2, 2, h - 4);
+  if (hoverX >= 0) { g.globalAlpha = .35; g.fillRect(Math.round(hoverX), 6, 1, h - 12); g.globalAlpha = 1; }
+}
+function highlight(t) {
+  let k = -1; for (let i = 0; i < LINES.length; i++) if (LINES[i].t <= t + 0.05) k = i;
+  if (k === lastNow) return; if (lastNow >= 0) LINES[lastNow].el.classList.remove("now"); lastNow = k;
+  if (k < 0) return; const el = LINES[k].el; el.classList.add("now");
+  if ($("follow").checked && !V.paused && $("lines").offsetParent) {
+    const r = el.getBoundingClientRect();
+    if (r.top < 90 || r.bottom > innerHeight - 140) el.scrollIntoView({block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+  }
+}
+function ui() {
+  const t = V.currentTime || 0; $("pt").textContent = `${clock(t)} / ${clock(DUR)}`;
+  wave.setAttribute("aria-valuenow", Math.round(t)); wave.setAttribute("aria-valuetext", clock(t));
+  $("head").style.left = `calc(${t / DUR * 100}% - 1px)`;
+  const c = chapterAt(t); document.querySelectorAll(".person").forEach((b) => b.classList.toggle("on", CH[b.dataset.i] === c && t > 0));
+  draw(); highlight(t);
+}
+function seek(t, play) {
+  V.currentTime = Math.min(DUR - 0.05, Math.max(0, t)); ui();
+  if (play) { const p = V.play(); if (p && p.catch) p.catch(() => toast("Press play to start the demo")); }
+}
+const toggle = () => { if (V.paused) { const p = V.play(); if (p && p.catch) p.catch(() => {}); } else V.pause(); };
+V.addEventListener("loadedmetadata", () => { if (isFinite(V.duration) && V.duration > 0) { DUR = V.duration; wave.setAttribute("aria-valuemax", Math.round(DUR)); } ui(); });
+V.addEventListener("timeupdate", ui);
+V.addEventListener("play", () => { $("pp").innerHTML = ICON_PAUSE; $("pp").setAttribute("aria-label", "Pause"); $("playDemo").textContent = "Pause the demo"; });
+V.addEventListener("pause", () => { $("pp").innerHTML = ICON_PLAY; $("pp").setAttribute("aria-label", "Play the demo"); $("playDemo").textContent = "Play the demo"; });
+V.addEventListener("error", () => toast("The demo video could not be loaded"));
+V.onclick = toggle; $("pp").onclick = toggle; $("playDemo").onclick = () => { if (V.paused) V.scrollIntoView({block: "center", behavior: "smooth"}); toggle(); };
+$("back").onclick = () => seek(V.currentTime - 10, false);
+const speeds = [1, 1.25, 1.5, 2]; $("sp").onclick = () => { const i = (speeds.indexOf(V.playbackRate) + 1) % speeds.length; V.playbackRate = speeds[i]; $("sp").textContent = speeds[i] + "×"; };
+$("fs").onclick = () => { const f = V.requestFullscreen || V.webkitEnterFullscreen || V.webkitRequestFullscreen;
+  if (!f) { toast("Full screen is not available here"); return; } try { const p = f.call(V); if (p && p.catch) p.catch(() => toast("Full screen is not available here")); } catch (e) { toast("Full screen is not available here"); } };
+const timeAt = (x) => { const r = wave.getBoundingClientRect(); return Math.min(1, Math.max(0, (x - r.left) / r.width)) * DUR; };
+let dragging = false;
+wave.onpointerdown = (e) => { dragging = true; try { wave.setPointerCapture(e.pointerId); } catch (err) {} seek(timeAt(e.clientX), false); };
+wave.onpointermove = (e) => { const t = timeAt(e.clientX), r = wave.getBoundingClientRect(); hoverX = e.clientX - r.left;
+  tip.textContent = clock(t) + ", " + chapterAt(t).n; tip.style.left = hoverX + "px"; if (dragging) seek(t, false); else draw(); };
+wave.onpointerup = () => { dragging = false; }; wave.onpointerleave = () => { hoverX = -1; draw(); };
+wave.onkeydown = (e) => { if (e.key === "ArrowRight") { seek(V.currentTime + 5, false); e.preventDefault(); } if (e.key === "ArrowLeft") { seek(V.currentTime - 5, false); e.preventDefault(); } };
+document.addEventListener("keydown", (e) => {
+  if (/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement?.tagName || "") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === " " && !(document.activeElement && document.activeElement.classList.contains("line"))) { e.preventDefault(); toggle(); }
+});
+addEventListener("resize", draw);
+ui();
+</script>
+
+</body>
+</html>

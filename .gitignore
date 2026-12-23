@@ -1,0 +1,16 @@
+# secrets and state never go to git
+.env
+secrets/
+state/
+*.sqlite3*
+allowed_users
+# meeting content
+*.webm
+*.wav
+*.opus
+# local
+__pycache__/
+*.pyc
+.DS_Store
+*.log
+node_modules/

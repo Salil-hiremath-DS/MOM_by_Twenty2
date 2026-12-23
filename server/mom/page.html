@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>M.O.M by Twenty2</title>
+<link rel="icon" href="/static/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root { color-scheme: light;
+  --bg: #ffffff; --side: #f7f8fa; --ink: #16181d; --muted: #5f6673; --line: #e4e7ec; --hover: #f1f3f6; --btn: #16181d; --on-btn: #ffffff;
+  --now: #e5effd; --link: #175cd3; --mark: #fdeab0; --good: #067647; --wait: #b54708; --bad: #b42318; --bad-bg: #fef1f0;
+  --font: "Inter", "Noto Sans Devanagari", system-ui, sans-serif; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark;
+  --bg: #17181b; --side: #1e1f23; --ink: #eceef1; --muted: #a0a7b4; --line: #303238; --hover: #282a2f; --btn: #eceef1; --on-btn: #17181b;
+  --now: #1d3050; --link: #84b4fb; --mark: #5d4710; --good: #56c991; --wait: #f3a94c; --bad: #f78b81; --bad-bg: #3a2020; } .logo { filter: invert(1); } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15.5px/1.6 var(--font); -webkit-text-size-adjust: 100%; }
+a { color: var(--link); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; border-radius: 4px; }
+button, .btn, select, input { font: inherit; color: inherit; }
+button, .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 500; font-size: 14px; line-height: 20px; padding: 7px 12px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--bg); cursor: pointer; text-decoration: none; color: var(--ink); white-space: nowrap; }
+button:not(:disabled):hover, .btn:hover { background: var(--hover); }
+button.primary { background: var(--btn); border-color: var(--btn); color: var(--on-btn); }
+button.primary:not(:disabled):hover { background: var(--btn); opacity: .88; }
+button:disabled { opacity: .55; cursor: default; }
+input[type=search], input[type=text], input[type=url], select { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); min-width: 0; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 24px; border-bottom: 1px solid var(--line); min-height: 57px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; font-weight: 600; }
+.brand .face { width: 30px; height: 30px; border-radius: 50%; } .brand .logo { height: 18px; }
+.status { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.st-done { color: var(--good); } .st-recording { color: var(--bad); } .st-joining, .st-waiting, .st-finalizing, .st-summarizing { color: var(--wait); } .st-failed { color: var(--bad); }
+h1 { font-size: clamp(24px, 3vw, 32px); line-height: 1.22; letter-spacing: -.02em; font-weight: 700; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
+h2 { font-size: 17px; line-height: 1.4; font-weight: 600; margin: 0 0 10px; }
+.muted { color: var(--muted); } .small { font-size: 13.5px; }
+.note { padding: 11px 14px; border-radius: 8px; background: var(--side); margin: 16px 0 0; } .note.bad { background: var(--bad-bg); }
+/* meetings list */
+#home { max-width: 960px; margin: 0 auto; padding: 32px 24px 80px; }
+.send { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 6px; } .send input { flex: 1 1 300px; }
+.msg { min-height: 22px; }
+.bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 26px 0 4px; }
+.bar input { flex: 1 1 240px; }
+.seg { display: inline-flex; background: var(--side); border-radius: 9px; padding: 3px; }
+.seg button { border: 0; background: none; padding: 5px 12px; color: var(--muted); border-radius: 7px; }
+.seg button[aria-pressed=true], .seg button[aria-selected=true] { background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.dayh { font-size: 14px; font-weight: 600; margin: 26px 0 4px; }
+.row { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; gap: 14px; padding: 12px 10px; margin: 0 -10px; color: inherit; text-decoration: none; align-items: start; }
+.row:hover { background: var(--hover); } .row + .row { box-shadow: 0 -1px var(--line); }
+.row .t { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; padding-top: 1px; }
+.row b { font-weight: 600; overflow-wrap: anywhere; } .row .head { color: var(--muted); font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.row .meta { display: block; color: var(--muted); font-size: 13.5px; }
+.more { margin: 18px auto 0; display: flex; }
+/* one meeting */
+#view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(400px, 42%); }
+.doc { padding: 32px clamp(20px, 4vw, 56px) 80px; min-width: 0; } .doc > * { max-width: 740px; }
+.back { display: inline-block; font-size: 14px; margin-bottom: 14px; color: var(--muted); text-decoration: none; } .back:hover { color: var(--ink); }
+.facts { margin: 8px 0 0; color: var(--muted); }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
+.menu { position: relative; } .menu summary { list-style: none; } .menu summary::-webkit-details-marker { display: none; }
+.menu div { position: absolute; z-index: 6; top: calc(100% + 4px); left: 0; min-width: 210px; padding: 5px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 28px rgb(0 0 0 / .14); }
+.menu div > * { width: 100%; border: 0; justify-content: flex-start; }
+.headline { font-size: 18px; line-height: 1.5; font-weight: 500; margin: 26px 0 0; }
+.sec { margin-top: 32px; }
+.nums { display: flex; flex-wrap: wrap; gap: 14px 34px; margin: 22px 0 0; } .nums dt { color: var(--muted); font-size: 13.5px; } .nums dd { margin: 0; font-size: 21px; line-height: 1.3; font-weight: 600; font-variant-numeric: tabular-nums; } .nums > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; max-width: 210px; }
+.points { margin: 0; padding-left: 20px; } .points li { margin-bottom: 8px; } .points li::marker { color: var(--muted); }
+.team { margin-top: 18px; } .team h3 { font-size: 15.5px; font-weight: 600; margin: 0 0 6px; } .team h3 span { color: var(--muted); font-weight: 400; }
+.todo { list-style: none; margin: 0; padding: 0; }
+.todo label { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; padding: 9px 10px; margin: 0 -10px; border-radius: 8px; cursor: pointer; } .todo label:hover { background: var(--hover); }
+.todo input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--link); } .todo .who { color: var(--muted); font-size: 13.5px; }
+.todo .done .task { text-decoration: line-through; color: var(--muted); }
+.talk { display: grid; gap: 9px; } .talk button { display: grid; grid-template-columns: minmax(110px, 210px) 1fr 104px; gap: 12px; border: 0; padding: 4px 6px; margin: 0 -6px; font-weight: 400; text-align: left; white-space: normal; }
+.talk button[aria-pressed=true] { background: var(--now); } .talk i { height: 8px; border-radius: 4px; display: block; min-width: 3px; } .talk .p { color: var(--muted); font-size: 13.5px; text-align: right; font-variant-numeric: tabular-nums; }
+.side { border-left: 1px solid var(--line); background: var(--side); position: sticky; top: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; min-width: 0; }
+.media { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+.media video { width: 100%; max-height: 42vh; background: #000; border-radius: 8px; display: block; margin-bottom: 10px; }
+.ctl { display: flex; align-items: center; gap: 6px; margin-top: 6px; flex-wrap: wrap; } .ctl button, .ctl .btn { padding: 5px 9px; font-size: 13px; background: transparent; border-color: transparent; } .ctl button:hover, .ctl .btn:hover { background: var(--hover); }
+.ctl #pp { background: var(--btn); color: var(--on-btn); width: 34px; height: 34px; padding: 0; border-radius: 50%; } .ctl svg { width: 16px; height: 16px; fill: currentColor; }
+.ctl .time { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--muted); margin-right: auto; padding-left: 4px; }
+.wave { position: relative; height: 38px; cursor: pointer; touch-action: none; } .wave canvas { width: 100%; height: 100%; display: block; }
+.tip { position: absolute; bottom: calc(100% + 4px); transform: translateX(-50%); background: var(--btn); color: var(--on-btn); font-size: 12px; padding: 3px 8px; border-radius: 6px; white-space: nowrap; pointer-events: none; opacity: 0; } .wave:hover .tip { opacity: 1; }
+.tbar { display: flex; gap: 10px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); } .tbar input[type=search] { flex: 1; padding: 6px 10px; } .tbar label { font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+.lines { overflow-y: auto; flex: 1; padding: 8px 10px 40px; overscroll-behavior: contain; }
+.turn { padding: 8px 6px; } .turn h4 { margin: 0 0 2px; font-size: 13.5px; font-weight: 600; display: flex; gap: 8px; align-items: center; } .turn time { font-weight: 400; color: var(--muted); font-variant-numeric: tabular-nums; }
+.av { flex: none; width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 9.5px; font-weight: 700; display: inline-grid; place-items: center; }
+.ln { display: block; padding: 3px 8px 3px 30px; border-radius: 6px; overflow-wrap: anywhere; } .play-ok .ln { cursor: pointer; } .play-ok .ln:hover { background: var(--hover); } .ln.now { background: var(--now) !important; }
+mark { background: var(--mark); color: inherit; border-radius: 2px; }
+.tabs { display: none; }
+.jump { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); box-shadow: 0 4px 14px rgb(0 0 0 / .16); }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--btn); color: var(--on-btn); padding: 9px 16px; border-radius: 8px; font-size: 14px; opacity: 0; transition: opacity .15s; pointer-events: none; z-index: 9; max-width: calc(100vw - 32px); } .toast.on { opacity: 1; }
+footer { padding: 28px 0 0; font-size: 13px; display: flex; gap: 16px; } footer a { color: var(--muted); }
+@media (max-width: 960px) {
+  .top { padding: 10px 16px; } #view { display: block; } #view.noside .tabs { display: none; }
+  .tabs { display: block; padding: 12px 16px 0; } .tabs .seg { display: flex; } .tabs button { flex: 1; }
+  .doc { padding: 20px 16px 60px; } .side { border: 0; position: static; height: calc(100dvh - 112px); margin-top: 12px; border-top: 1px solid var(--line); }
+  #view[data-tab=notes] .side { display: none; } #view[data-tab=transcript] .doc { display: none; }
+  .media video { max-height: 32vh; } #home { padding: 24px 16px 60px; } .row { grid-template-columns: minmax(0, 1fr) auto; } .row .t { grid-column: 1 / -1; padding: 0; margin-bottom: -10px; }
+  .talk button { grid-template-columns: minmax(90px, 1fr) 1fr 84px; }
+}
+#view.noside { grid-template-columns: 1fr; } #view.noside .side { display: none; } #view.noside .doc { margin: 0 auto; width: 100%; max-width: 860px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+@media print { .top, .tools, .tabs, .media, #nomedia, .tbar, .back, .toast, .jump, footer { display: none !important; } #view { display: block; } .doc { padding: 0; } .doc > * { max-width: none; } .side { display: block !important; position: static; height: auto; border: 0; background: none; margin-top: 28px; } .lines { overflow: visible; padding: 0; } .turn { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" id="brand" href="/"><img class="face" src="/static/mom_face.png?v=4" alt=""><span>M.O.M</span><span class="muted small">by</span><img class="logo" src="/static/twenty2.png" alt="Twenty2"></a>
+  <span id="status" role="status" aria-live="polite"></span>
+</header>
+<main>
+  <section id="home" hidden>
+    <h1>Meetings</h1>
+    <div class="send">
+      <label class="vh" for="url">Google Meet link</label><input id="url" type="url" placeholder="Paste a Google Meet link to send M.O.M" autocomplete="off">
+      <label class="vh" for="lang">Meeting language</label><select id="lang"><option value="auto">Detect language</option><option value="english">English</option><option value="hindi">Hindi and Hinglish</option></select>
+      <button id="go" class="primary">Send M.O.M</button>
+    </div>
+    <div id="msg" class="msg muted small" role="status" aria-live="polite"></div>
+    <div class="bar">
+      <label class="vh" for="find">Search meetings</label><input id="find" type="search" placeholder="Search by title, person or what was decided">
+      <div class="seg" id="show" role="group" aria-label="Which meetings"><button data-s="meetings" aria-pressed="true">Meetings</button><button data-s="live" aria-pressed="false">In progress</button></div>
+    </div>
+    <div id="rows"></div>
+  </section>
+  <section id="view" data-tab="notes" hidden>
+    <div class="tabs"><div class="seg" role="tablist"><button role="tab" data-tab="notes" aria-selected="true">Minutes</button><button role="tab" data-tab="transcript" aria-selected="false">Recording and transcript</button></div></div>
+    <article class="doc"><div id="doc"></div><footer><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/support">Support</a></footer></article>
+    <aside class="side" id="side" aria-label="Recording and transcript"><div class="media" id="media" hidden></div><p class="muted small" id="nomedia" style="margin:0;padding:10px 16px 0" hidden></p>
+      <div class="tbar"><label class="vh" for="q">Search the transcript</label><input id="q" type="search" placeholder="Search the transcript"><label id="followL" hidden><input type="checkbox" id="follow"> Follow</label></div>
+      <div class="lines" id="lines" tabindex="0" role="region" aria-label="Transcript"></div></aside>
+  </section>
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>
+const MODE = "__MODE__"; let DATA = __DATA__;
+const $ = (id) => document.getElementById(id), all = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rich = (x) => esc(x).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"), plain = (x) => String(x).replace(/\*\*/g, "");
+const COLORS = ["#175cd3", "#0b7a70", "#b3126b", "#b54708", "#6941c6", "#3b7c0f", "#c4320a", "#475467"];
+const STATUS = {joining: "Joining", waiting: "Waiting to be admitted", recording: "Recording", finalizing: "Preparing the transcript", summarizing: "Writing the minutes", done: "Minutes ready", failed: "Stopped", join_failed: "Not joined"};
+const STAGE = {
+  joining: ["M.O.M is on its way", "It asks to join as “M.O.M by Twenty2”. This can take up to two minutes."],
+  waiting: ["Admit M.O.M in Meet", "Someone in the meeting needs to click Admit for “M.O.M by Twenty2”."],
+  recording: ["M.O.M is taking notes", "The live transcript updates about every two minutes. The minutes appear here a few minutes after the meeting ends."],
+  finalizing: ["Preparing the transcript", "This usually takes under a minute."],
+  summarizing: ["Writing the minutes", "The summary, decisions and action items are being written from the transcript."]};
+const BUSY = Object.keys(STAGE);
+const pad = (n) => String(n).padStart(2, "0");
+const clock = (t) => { t = Math.max(0, Math.floor(t || 0)); const h = Math.floor(t / 3600); return h ? `${h}:${pad(Math.floor(t / 60) % 60)}:${pad(t % 60)}` : `${Math.floor(t / 60)}:${pad(t % 60)}`; };
+const D = (t) => new Date(t * 1000), hm = (t) => D(t).toLocaleTimeString("en-IN", {hour: "numeric", minute: "2-digit"});
+const day = (t) => D(t).toLocaleDateString("en-IN", {weekday: "long", day: "numeric", month: "long", year: "numeric"});
+const mins = (s) => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? m + " min" : `${Math.floor(m / 60)} h ${m % 60 ? m % 60 + " min" : ""}`.trim(); };
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const store = {get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+let toastT; function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2400); }
+async function api(path, opt) { const r = await fetch(path, opt); const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(typeof j.detail === "string" ? j.detail : `Request failed (${r.status})`); e.status = r.status; throw e; } return j; }
+const post = (path, body) => api(path, {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body || {})});
+// "Room (Asha Rao), speaker 1" -> "Asha Rao’s room (speaker 1)"
+const nice = (n) => String(n || "Someone").replace(/^Room \((.+?)\)(?:, (speaker \d+))?/, (_, a, b) => `${a}’s room${b ? ` (${b})` : ""}`);
+const initials = (n) => { const w = nice(n).replace(/’s room.*/, "").split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean); return (w.slice(0, 2).map((x) => [...x][0]).join("") || "?").toUpperCase(); };
+
+function parseMinutes(md) {
+  const out = {summary: [], decisions: [], actions: [], note: "", headline: "", numbers: [], teams: []}; let cur = null;
+  for (const raw of String(md || "").split("\n")) {
+    const l = raw.trim(); if (!l) continue;
+    const tm = l.match(/^##\s*team:\s*(.+)$/i), hd = l.match(/^##\s*(headline|key numbers|summary|decisions|action)/i);
+    if (tm) { const [t, ...sub] = tm[1].split("|"); out.teams.push({title: t.trim(), sub: sub.join("|").trim(), points: []}); cur = "team"; continue; }
+    if (hd) { cur = {"key numbers": "numbers", action: "actions"}[hd[1].toLowerCase()] || hd[1].toLowerCase(); continue; }
+    if (/^_.*_$/.test(l)) { out.note = l.slice(1, -1); continue; }
+    if (!cur || /^none\.?$/i.test(l.replace(/^[-*]\s*/, ""))) continue;
+    const t = l.replace(/^[-*]\s+/, "");
+    if (cur === "headline") out.headline = (out.headline + " " + t).trim();
+    else if (cur === "numbers") { const [v, ...lb] = t.split("|"); out.numbers.push({v: v.trim(), l: lb.join("|").trim()}); }
+    else if (cur === "team") out.teams[out.teams.length - 1].points.push(t);
+    else if (cur === "actions") { const m = t.match(/^([^:]{1,60}):\s*(.+?)(?:\s+\(by ([^)]+)\))?$/); out.actions.push(m ? {owner: m[1].trim(), task: m[2].trim(), due: m[3] || ""} : {owner: "", task: t, due: ""}); }
+    else out[cur].push(t);
+  }
+  return out;
+}
+function speakersOf(m) {
+  const color = {}; let i = 0; const add = (n) => { if (n && !(n in color)) color[n] = COLORS[i++ % COLORS.length]; };
+  linesOf(m).forEach((s) => add(s.speaker)); (m.participants || []).forEach(add); return color;
+}
+const linesOf = (m) => m.segments?.length ? m.segments : (m.live || []).map((s) => ({...s, t1: s.t0 + 3}));
+// without a recording, times start at the first spoken line; with one, they match the player
+const baseOf = (m) => { const l = linesOf(m); return m.recording || !l.length ? 0 : l[0].t0; };
+const av = (n, color) => `<span class="av" aria-hidden="true" style="background:${color[n] || "#667085"}">${esc(initials(n))}</span>`;
+const fname = (m) => (m.title || "Meeting").replace(/[\\/:*?"<>|\n]+/g, " ").trim() + " " + D(m.started || m.created).toLocaleDateString("en-CA");
+function plainMinutes(m) {
+  const mn = parseMinutes(m.summary), L = [m.title || "Minutes of meeting", day(m.started || m.created) + (m.started ? ", " + hm(m.started) + (m.ended ? "–" + hm(m.ended) : "") : "")], list = (h, a) => L.push("", h, ...(a.length ? a.map((x) => "- " + plain(x)) : ["- None"]));
+  if (m.participants?.length) L.push("Participants: " + m.participants.map(nice).join(", "));
+  if (mn.headline) L.push("", mn.headline);
+  if (mn.numbers.length) list("Key numbers", mn.numbers.map((n) => `${n.v}: ${n.l}`));
+  list("Action items", mn.actions.map((a) => (a.owner ? a.owner + ": " : "") + a.task + (a.due ? ` (by ${a.due})` : ""))); list("Summary", mn.summary); list("Decisions", mn.decisions);
+  mn.teams.forEach((t) => list(t.title + (t.sub ? ` (${t.sub})` : ""), t.points)); L.push("", "Written by M.O.M by Twenty2"); return L.join("\n");
+}
+async function copy(text, done) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select(); const ok = document.execCommand("copy"); t.remove(); if (!ok) return toast("This browser blocked copying"); }
+  toast(done);
+}
+
+/* ---------- one meeting: each part is redrawn only when its own data changed, so playback, scroll and search survive updates ---------- */
+let CUR = null, SIG = {}, FILTER = new Set(), LINES = [], NOW = -1, FOLLOW = store.get("mom-follow") ?? true, P = null, TOUCHED = 0;
+const changed = (k, v) => { v = JSON.stringify(v); if (SIG[k] === v) return false; SIG[k] = v; return true; };
+const query = (m) => new URL(m.link, location.href).search;
+function show(m) {
+  if (CUR?.id !== m.id) { closeMeeting(); $("view").dataset.tab = "notes"; tabUI(); }
+  CUR = m; $("view").hidden = false; document.title = (m.title || "Minutes of meeting") + " · M.O.M";
+  const st = $("status"); st.className = "status st-" + m.state; if (st.textContent !== STATUS[m.state]) st.textContent = STATUS[m.state] || m.state;
+  const color = speakersOf(m), {link, live, segments, ...rest} = m;
+  if (changed("doc", [rest, segments?.length])) drawDoc(m, color);
+  if (changed("lines", [segments, live, m.recording])) drawLines();
+  const why = m.video || BUSY.includes(m.state) ? "" : m.record === false ? "Recording was off for this meeting, so there is only a transcript." : m.video_soon ? "The video is being prepared and will appear here." : m.recording ? "This meeting has audio only, no video." : mediaSoon(m) ? "The recording is being prepared and will appear here." : "There is no recording of this meeting.";
+  $("nomedia").textContent = why; $("nomedia").hidden = !why;
+  if (changed("media", [m.recording, m.video, m.video_sync])) setupPlayer(m, color);
+  $("view").classList.toggle("noside", !linesOf(m).length && !m.recording && !m.video);
+  return BUSY.includes(m.state) ? 4000 : mediaSoon(m) || m.video_soon ? 15000 : 0;
+}
+const mediaSoon = (m) => m.state === "done" && m.record !== false && !m.recording && m.ended && Date.now() / 1000 - m.ended < 900;
+function closeMeeting() { P?.stop(); P = null; CUR = null; SIG = {}; FILTER.clear(); NOW = -1; $("q").value = ""; $("media").hidden = true; $("media").innerHTML = ""; $("view").hidden = true; }
+function drawDoc(m, color) {
+  const mn = parseMinutes(m.summary), when = day(m.started || m.created) + (m.started ? `, ${hm(m.started)}${m.ended ? " to " + hm(m.ended) : ""}` : ""), facts = [when];
+  if (m.started && m.ended) facts.push(mins(m.ended - m.started));
+  let h = MODE === "admin" ? `<a class="back" href="#">All meetings</a>` : "";
+  h += `<h1>${esc(m.title || "Minutes of meeting")}</h1><p class="facts">${facts.map(esc).join(", ")}</p>`;
+  if (m.participants?.length) h += `<p class="facts">${m.participants.map((n) => esc(nice(n))).join(", ")}</p>`;
+  const adm = MODE === "admin", canStop = adm && ["joining", "waiting", "recording"].includes(m.state), files = [], q = query(m);
+  if (m.segments?.length) files.push(`<button data-do="txt">Transcript (.txt)</button>`);
+  if (m.recording) files.push(`<a class="btn" href="/m/${m.id}/audio${q}&dl=1" download>Audio</a>`);
+  if (m.video) files.push(`<a class="btn" href="/m/${m.id}/video${q}&dl=1" download>Video</a>`);
+  const redo = adm && ["done", "failed"].includes(m.state) && m.transcript;
+  const tools = (canStop ? `<button class="primary" data-act="stop">Stop and write minutes</button>` : "") + (m.summary ? `<button class="primary" data-do="copy">Copy minutes</button><button data-do="print">Print or save as PDF</button>` : "") +
+    (files.length ? `<details class="menu"><summary class="btn">Download</summary><div>${files.join("")}</div></details>` : "") +
+    (redo ? `<details class="menu"><summary class="btn">More</summary><div><button data-act="summarize">Rewrite minutes</button><button data-act="rebuild">Rebuild transcript</button></div></details>` : "");
+  if (tools) h += `<div class="tools">${tools}</div>`;
+  if (m.error) h += `<p class="note bad">${esc(m.error)}</p>`;
+  if (m.note) h += `<p class="note">${esc(m.note)}</p>`;
+  if (STAGE[m.state]) h += `<div class="note"><b>${STAGE[m.state][0]}</b><br><span class="muted">${STAGE[m.state][1]}</span></div>`;
+  if (m.summary) {
+    if (mn.headline) h += `<p class="headline">${rich(mn.headline)}</p>`;
+    if (mn.numbers.length) h += `<dl class="nums">${mn.numbers.map((n) => `<div><dt>${esc(n.l)}</dt><dd>${esc(n.v)}</dd></div>`).join("")}</dl>`;
+    const pts = (a, none) => a.length ? `<ul class="points">${a.map((x) => `<li>${rich(x)}</li>`).join("")}</ul>` : `<p class="muted">${none}</p>`, ticks = m.ticks || {};
+    h += `<section class="sec"><h2>Action items</h2>` + (mn.actions.length ? `<ul class="todo">${mn.actions.map((a) => { const on = ticks[a.task]; return `<li><label class="${on ? "done" : ""}"><input type="checkbox" data-task="${esc(a.task)}" ${on ? "checked" : ""}><span><span class="task">${rich(a.task)}</span><br><span class="who">${esc(a.owner || "No owner")}${a.due ? ", by " + esc(a.due) : ""}</span></span></label></li>`; }).join("")}</ul>` : `<p class="muted">No action items came up.</p>`) + `</section>`;
+    h += `<section class="sec"><h2>Summary</h2>${pts(mn.summary, "Nothing substantive was said.")}${mn.note ? `<p class="muted small">${esc(mn.note)}</p>` : ""}</section>`;
+    h += `<section class="sec"><h2>Decisions</h2>${pts(mn.decisions, "No decisions were made.")}</section>`;
+    if (mn.teams.length) h += `<section class="sec"><h2>By team</h2>${mn.teams.map((t) => `<div class="team"><h3>${esc(t.title)}${t.sub ? ` <span>${esc(t.sub)}</span>` : ""}</h3>${pts(t.points, "")}</div>`).join("")}</section>`;
+  }
+  if (m.segments?.length) {
+    const by = {}; let tot = 0; m.segments.forEach((s) => { const d = Math.max(0, s.t1 - s.t0); by[s.speaker] = (by[s.speaker] || 0) + d; tot += d; });
+    const r = Object.entries(by).sort((a, b) => b[1] - a[1]), top = r[0][1] || 1;
+    h += `<section class="sec"><h2>Talk time</h2><div class="talk">${r.map(([n, d]) => `<button data-who="${esc(n)}" aria-pressed="${FILTER.has(n)}" title="Show only these lines in the transcript"><span>${esc(nice(n))}</span><span><i style="width:${(d / top * 100).toFixed(1)}%;background:${color[n]}"></i></span><span class="p">${d < 60 ? Math.round(d) + " s" : mins(d)}, ${Math.round(d / (tot || 1) * 100)}%</span></button>`).join("")}</div></section>`;
+  }
+  if (m.record === false && m.state === "done") h += `<p class="muted small sec">Recording was off, so the audio was deleted once the transcript was ready.</p>`;
+  $("doc").innerHTML = h;
+}
+$("doc").onclick = (e) => {
+  const b = e.target.closest("[data-do],[data-act],[data-who]"); if (!b) return; const m = CUR; b.closest("details")?.removeAttribute("open");
+  if (b.dataset.do === "copy") copy(plainMinutes(m), "Minutes copied");
+  if (b.dataset.do === "print") print();
+  if (b.dataset.do === "txt") {
+    const base = baseOf(m), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([m.segments.map((s) => `[${clock(s.t0 - base)}] ${nice(s.speaker)}: ${s.text}`).join("\n") + "\n"], {type: "text/plain"}));
+    a.download = fname(m) + " transcript.txt"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  if (b.dataset.act) act(m.id, b.dataset.act, b);
+  if (b.dataset.who) { const n = b.dataset.who; FILTER.has(n) ? FILTER.delete(n) : FILTER.add(n); b.setAttribute("aria-pressed", FILTER.has(n)); drawLines(); if (innerWidth <= 960) setTab("transcript"); }
+};
+$("doc").onchange = async (e) => {
+  const c = e.target; if (!c.dataset.task) return; const m = CUR, on = c.checked, lab = c.closest("label"); lab.classList.toggle("done", on);
+  try { const r = await post(`/m/${m.id}/tick${query(m)}`, {task: c.dataset.task, done: on}); m.ticks = r.ticks; if (CUR === m) { const {link, live, segments, ...rest} = m; changed("doc", [rest, segments?.length]); } }
+  catch (err) { c.checked = !on; lab.classList.toggle("done", !on); toast("Could not save that. Try again."); }
+};
+document.addEventListener("click", (e) => all("details.menu[open]").forEach((d) => { if (!d.contains(e.target)) d.open = false; }));
+async function act(id, what, b) {
+  b.disabled = true;
+  try { await post(`/api/v1/meetings/${id}/${what}`); toast({stop: "Stopping. The minutes come next.", summarize: "Rewriting the minutes", rebuild: "Rebuilding the transcript"}[what]); } catch (e) { toast(e.message); }
+  b.disabled = false; load(id);
+}
+
+function drawLines() {
+  const m = CUR, box = $("lines"), color = speakersOf(m), base = baseOf(m), q = $("q").value.trim(), re = q ? new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi") : null;
+  const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 60, keep = box.scrollTop, src = linesOf(m);
+  const mk = (t) => { if (!re) return esc(t); let o = "", i = 0; for (const x of t.matchAll(re)) { o += esc(t.slice(i, x.index)) + `<mark>${esc(x[0])}</mark>`; i = x.index + x[0].length; } return o + esc(t.slice(i)); };
+  const hit = src.filter((s) => (!FILTER.size || FILTER.has(s.speaker)) && (!q || (s.text + " " + nice(s.speaker)).toLowerCase().includes(q.toLowerCase())));
+  let h = "", last = null;
+  if (FILTER.size) h += `<p class="small muted" style="padding:0 8px">Showing ${[...FILTER].map((n) => esc(nice(n))).join(", ")}. <button id="clearF" style="padding:2px 8px">Show everyone</button></p>`;
+  hit.forEach((s) => {
+    if (!last || last.speaker !== s.speaker || s.t0 - last.t1 > 20 || s.t0 - last.head > 90) { if (last) h += "</div>"; h += `<div class="turn"><h4>${av(s.speaker, color)}<span>${esc(nice(s.speaker))}</span><time>${clock(s.t0 - base)}</time></h4>`; last = {head: s.t0}; }
+    last.speaker = s.speaker; last.t1 = s.t1; h += `<span class="ln" ${m.recording ? 'tabindex="0" role="button"' : ""} data-t0="${s.t0}" data-t1="${s.t1}">${mk(String(s.text))}</span>`;
+  });
+  h += last ? "</div>" : `<p class="muted" style="padding:8px">${q || FILTER.size ? "No line matches." : BUSY.includes(m.state) ? "The live transcript appears here once people start talking." : "Nothing was said in this meeting."}</p>`;
+  box.innerHTML = h; box.classList.toggle("play-ok", !!(m.recording || m.video));
+  LINES = all(".ln", box).map((el) => ({el, t0: +el.dataset.t0, t1: +el.dataset.t1})); NOW = -1;
+  box.scrollTop = m.state === "recording" && atEnd && !q ? box.scrollHeight : keep;
+  if (P) highlight(P.time(), false);
+}
+$("q").oninput = () => { drawLines(); $("lines").scrollTop = 0; };
+const pick = (e) => { if (e.target.id === "clearF") { FILTER.clear(); all("[data-who]").forEach((b) => b.setAttribute("aria-pressed", false)); return drawLines(); } const l = e.target.closest(".ln"); if (l && P && !String(getSelection())) P.seek(Math.max(0, +l.dataset.t0 - 0.3), true); };
+$("lines").onclick = pick; $("lines").onkeydown = (e) => { if (e.target.classList.contains("ln") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); pick(e); } };
+for (const ev of ["wheel", "touchmove"]) $("lines").addEventListener(ev, () => { TOUCHED = Date.now(); }, {passive: true});
+function highlight(t, scroll) {
+  let i = -1; for (let k = 0; k < LINES.length; k++) { if (LINES[k].t0 <= t + .05) i = k; else break; }
+  if (i >= 0 && t > LINES[i].t1 + 2) i = -1; if (i === NOW) return;
+  LINES[NOW]?.el.classList.remove("now"); NOW = i; if (i < 0) return;
+  const el = LINES[i].el, box = $("lines"); el.classList.add("now");
+  if (!scroll || !FOLLOW || Date.now() - TOUCHED < 5000) return;                       // the reader is scrolling: leave the page alone
+  const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+  if (r.top < b.top + 20 || r.bottom > b.bottom - 60) box.scrollTo({top: box.scrollTop + r.top - b.top - b.height / 3, behavior: "smooth"});
+}
+$("follow").checked = FOLLOW; $("follow").onchange = (e) => { FOLLOW = e.target.checked; TOUCHED = 0; store.set("mom-follow", FOLLOW); };
+
+/* ---------- one player for video and audio; all times on the page are recording time ---------- */
+const ICON = {play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', pause: '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'};
+function setupPlayer(m, color) {
+  const at = P?.time() || 0, was = P?.playing(); P?.stop(); P = null; const box = $("media"); box.hidden = !(m.recording || m.video); $("followL").hidden = box.hidden; box.innerHTML = ""; if (box.hidden) return;
+  const pcs = m.video_sync?.length ? m.video_sync : [[null, 0]], q = query(m), both = m.recording && m.video;
+  let video = m.video && !(both && store.get("mom-audio-only")), dur = 0, peaks = [], hover = -1, el;
+  const off = (rt) => { let o = pcs[0][1]; for (const [s, x] of pcs) if (s === null || rt >= s) o = x; return o; };   // video time = recording time + offset
+  const toRec = (vt) => { let r = vt - pcs[0][1]; for (const [s, x] of pcs) if (s !== null && vt - x >= s) r = vt - x; return Math.max(0, r); };
+  const segs = m.segments || []; let wk = 0; const who = (t) => { if (!segs[wk] || segs[wk].t0 > t) wk = 0; while (wk < segs.length && segs[wk].t1 < t) wk++; return segs[wk]?.t0 <= t ? segs[wk] : null; };
+  box.innerHTML = `<div id="scr"></div><div class="wave" id="wave" tabindex="0" role="slider" aria-label="Position in the recording" aria-valuemin="0"><canvas></canvas><span class="tip"></span></div>
+    <div class="ctl"><button id="pp" aria-label="Play">${ICON.play}</button><button id="b10" aria-label="Back 10 seconds">−10 s</button><button id="f10" aria-label="Forward 10 seconds">+10 s</button><span class="time"></span>
+    <button id="spd" aria-label="Playback speed">1×</button>${both ? `<button id="kind"></button>` : ""}<button id="full">Full screen</button></div>`;
+  const cv = box.querySelector("canvas"), wave = $("wave"), tip = box.querySelector(".tip"), time = box.querySelector(".time");
+  const now = () => video ? toRec(el.currentTime) : el.currentTime;
+  const seek = (t, play) => { t = Math.max(0, dur ? Math.min(dur - .1, t) : t); const set = () => { el.currentTime = Math.max(0, video ? t + off(t) : t); ui(); }; el.readyState ? set() : el.addEventListener("loadedmetadata", set, {once: true}); if (play) el.play().catch(() => toast("Press play to start")); };
+  const draw = () => {
+    const w = cv.clientWidth, h = cv.clientHeight, d = devicePixelRatio || 1; if (!w) return; if (cv.width !== Math.round(w * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+    const g = cv.getContext("2d"), css = getComputedStyle(document.documentElement), n = Math.floor(w / 4), pos = dur ? now() / dur : 0; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); wk = 0;
+    for (let i = 0; i < n; i++) { const f = i / n, s = who(f * dur), b = Math.max(3, (peaks.length ? peaks[Math.floor(f * peaks.length)] : .15) * (h - 4)); g.globalAlpha = f <= pos ? 1 : .4; g.fillStyle = s ? color[s.speaker] : css.getPropertyValue("--muted"); g.fillRect(i * w / n, (h - b) / 2, 2.5, b); }
+    g.globalAlpha = 1; g.fillStyle = css.getPropertyValue("--ink"); g.fillRect(Math.min(w - 2, pos * w), 0, 2, h); if (hover >= 0) { g.globalAlpha = .35; g.fillRect(hover, 0, 1, h); }
+  };
+  const ui = () => { const t = now(); time.textContent = `${clock(t)} / ${clock(dur)}`; wave.setAttribute("aria-valuenow", Math.round(t)); wave.setAttribute("aria-valuemax", Math.round(dur)); wave.setAttribute("aria-valuetext", clock(t)); draw(); highlight(t, !el.paused); };
+  let rate = 1;
+  function mount(t, play) {
+    if (el) { el.pause(); el.removeAttribute("src"); el.load(); }
+    el = document.createElement(video ? "video" : "audio"); el.preload = "metadata"; if (video) { el.playsInline = true; el.onclick = toggle; el.setAttribute("aria-label", "Meeting video"); }
+    $("scr").replaceChildren(el); el.src = `/m/${m.id}/${video ? "video" : "audio"}${q}`;
+    el.onloadedmetadata = () => { el.playbackRate = rate; if (isFinite(el.duration) && (video ? !dur : true)) dur = video ? toRec(el.duration) : el.duration; ui(); };
+    el.ontimeupdate = ui; el.onplay = el.onpause = () => { const p = el.paused; $("pp").innerHTML = p ? ICON.play : ICON.pause; $("pp").setAttribute("aria-label", p ? "Play" : "Pause"); };
+    el.onerror = () => { if (!el.getAttribute("src")) return; if (video && m.recording) { video = false; mount(t, false); toast("The video could not be loaded. Playing audio instead."); } else toast("The recording could not be loaded. Reload the page to try again."); };
+    $("full").hidden = !video; if ($("kind")) $("kind").textContent = video ? "Audio only" : "Show video";
+    el.onplay(); if (t || play) seek(t, play);
+  }
+  const toggle = () => el.paused ? el.play().catch(() => {}) : el.pause();
+  $("pp").onclick = toggle; $("b10").onclick = () => seek(now() - 10); $("f10").onclick = () => seek(now() + 10);
+  $("spd").onclick = (e) => { const s = [1, 1.25, 1.5, 2]; rate = s[(s.indexOf(rate) + 1) % 4]; el.playbackRate = rate; e.target.textContent = rate + "×"; };
+  $("full").onclick = () => (el.requestFullscreen || el.webkitEnterFullscreen)?.call(el);
+  if ($("kind")) $("kind").onclick = () => { const t = now(), p = !el.paused; video = !video; store.set("mom-audio-only", !video); mount(t, p); };
+  const tAt = (x) => { const r = wave.getBoundingClientRect(); return Math.min(1, Math.max(0, (x - r.left) / r.width)) * dur; }; let drag = false;
+  wave.onpointerdown = (e) => { drag = true; wave.setPointerCapture(e.pointerId); TOUCHED = 0; seek(tAt(e.clientX)); };
+  wave.onpointermove = (e) => { const t = tAt(e.clientX), r = wave.getBoundingClientRect(); hover = e.clientX - r.left; wk = 0; const s = who(t); tip.textContent = clock(t) + (s ? ", " + nice(s.speaker) : ""); tip.style.left = Math.min(r.width - 50, Math.max(50, hover)) + "px"; if (drag) seek(t); else draw(); };
+  wave.onpointerup = wave.onpointercancel = () => { drag = false; }; wave.onpointerleave = () => { hover = -1; draw(); };
+  if (m.recording) fetch(`/m/${m.id}/peaks${q}`).then((r) => r.ok ? r.json() : null).then((j) => { if (j && P?.id === m.id) { peaks = j.peaks || []; if (j.duration) dur = j.duration; ui(); } }).catch(() => {});
+  P = {id: m.id, time: now, seek, toggle, draw, playing: () => !el.paused, stop() { el.pause(); el.removeAttribute("src"); el.load(); }}; mount(at, was); ui();
+}
+addEventListener("resize", () => P?.draw());
+document.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || $("view").hidden || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (e.key === "/") { e.preventDefault(); if (innerWidth <= 960) setTab("transcript"); $("q").focus(); }
+  if (!P) return;
+  if (e.key === " " && !/^(BUTTON|A|SUMMARY)$/.test(e.target.tagName)) { e.preventDefault(); P.toggle(); }
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); P.seek(P.time() + (e.key === "ArrowRight" ? 10 : -10)); }
+});
+const tabUI = () => all(".tabs [role=tab]").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === $("view").dataset.tab));
+function setTab(t) { $("view").dataset.tab = t; tabUI(); P?.draw(); }
+all(".tabs [role=tab]").forEach((b) => b.onclick = () => setTab(b.dataset.tab));
+
+let timer, WANT = null, fails = 0;
+async function load(id) {
+  clearTimeout(timer); WANT = id; let wait = 0;
+  try { const m = await api(MODE === "admin" ? `/api/v1/meetings/${encodeURIComponent(id)}` : `/m/${id}/data${location.search}`); if (WANT !== id) return; fails = 0; wait = show(m); }
+  catch (e) {
+    if (WANT !== id) return;
+    if (CUR?.id === id && !(e.status >= 400 && e.status < 500)) { wait = Math.min(60000, 4000 * 2 ** fails++); }     // server restarting: keep what is on screen and retry
+    else if (CUR?.id === id) toast("This link has expired. Open the meeting again from Google Calendar.");
+    else { closeMeeting(); $("view").hidden = false; $("view").classList.add("noside"); $("status").textContent = ""; $("status").className = ""; $("doc").innerHTML = `<a class="back" href="#">All meetings</a><h1>This meeting could not be opened</h1><p class="note bad">${esc(e.status === 404 ? "It does not exist, or it was deleted." : e.message)}</p>`; }
+  }
+  if (wait) timer = setTimeout(() => load(id), wait);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && CUR) load(CUR.id); });
+
+/* ---------- meetings list ---------- */
+let SHOW = "meetings", ROWS = [], listN = 0;
+const dayLabel = (t) => { const d = D(t), n = new Date(), y = new Date(); y.setDate(n.getDate() - 1); return d.toDateString() === n.toDateString() ? "Today" : d.toDateString() === y.toDateString() ? "Yesterday" : d.toLocaleDateString("en-IN", {weekday: "long", day: "numeric", month: "long", ...(d.getFullYear() === n.getFullYear() ? {} : {year: "numeric"})}); };
+async function list(more) {
+  const n = ++listN, want = more ? ROWS.length + 50 : Math.max(50, ROWS.length);
+  try {
+    const rows = await api(`/api/v1/meetings?show=${SHOW}&limit=${Math.min(500, want) + 1}&q=${encodeURIComponent($("find").value.trim())}`); if (n !== listN) return;
+    const extra = rows.length > want; ROWS = rows.slice(0, want); let h = "", last = "";
+    for (const r of ROWS) {
+      const t = r.started || r.created, d = dayLabel(t); if (d !== last) { h += `<h2 class="dayh">${esc(d)}</h2>`; last = d; }
+      const meta = [r.started && r.ended ? mins(r.ended - r.started) : "", r.participants?.length ? r.participants.slice(0, 4).map(nice).join(", ") + (r.participants.length > 4 ? ` and ${r.participants.length - 4} more` : "") : r.requested_by || "", r.n_actions ? plural(r.n_actions, "action item") : "", r.video ? "video" : r.recording ? "audio" : ""].filter(Boolean);
+      h += `<a class="row" href="#${esc(r.id)}"><span class="t">${esc(hm(t))}</span><span><b>${esc(r.title || "Untitled meeting")}</b>${r.headline || r.error ? `<span class="head">${esc(plain(r.headline || r.error))}</span>` : ""}<span class="meta">${esc(meta.join(", "))}</span></span>${r.state === "done" ? "<span></span>" : `<span class="status st-${esc(r.state)}">${esc(STATUS[r.state] || r.state)}</span>`}</a>`;
+    }
+    const q = $("find").value.trim();
+    if (!ROWS.length) h = `<p class="muted" style="margin-top:28px">${q ? `Nothing matches “${esc(q)}”.` : {meetings: "No minutes yet. Paste a Meet link above to send M.O.M to a meeting.", live: "M.O.M is not in any meeting right now."}[SHOW]}</p>`;
+    if (extra && ROWS.length < 500) h += `<button class="more" id="more">Show older meetings</button>`;
+    if (changed("rows", h)) $("rows").innerHTML = h; if ($("more")) $("more").onclick = () => list(true);
+  } catch (e) { if (n === listN && !ROWS.length) { SIG.rows = null; $("rows").innerHTML = `<p class="note bad">The list could not be loaded: ${esc(e.message)}</p>`; } }
+}
+function route() {
+  const id = decodeURIComponent(location.hash.slice(1)); clearTimeout(timer); WANT = id || null;
+  if (id) { $("home").hidden = true; scrollTo(0, 0); return load(id); }
+  closeMeeting(); $("home").hidden = false; $("status").textContent = ""; $("status").className = ""; document.title = "Meetings · M.O.M"; list();
+}
+if (MODE === "minutes") { $("brand").removeAttribute("href"); load(DATA.id); }
+else {
+  onhashchange = route; route(); setInterval(() => { if (!$("home").hidden && !document.hidden) list(); }, 15000);
+  let ft; $("find").oninput = () => { clearTimeout(ft); ft = setTimeout(() => { ROWS = []; list(); }, 250); };
+  all("#show button").forEach((b) => b.onclick = () => { SHOW = b.dataset.s; ROWS = []; all("#show button").forEach((x) => x.setAttribute("aria-pressed", x === b)); list(); });
+  $("url").onkeydown = (e) => { if (e.key === "Enter") $("go").click(); };
+  $("go").onclick = async () => {
+    const url = $("url").value.trim(); if (!/^(https:\/\/)?meet\.google\.com\/[a-z]/i.test(url)) { $("msg").textContent = "Paste a Google Meet link, for example https://meet.google.com/abc-defg-hij"; return $("url").focus(); }
+    $("go").disabled = true; $("msg").textContent = "Sending M.O.M…";
+    try { const r = await post("/api/v1/join", {meeting_url: url.replace(/^(?!https)/i, "https://"), lang: $("lang").value}); $("msg").textContent = ""; $("url").value = ""; toast(r.already ? "M.O.M is already in this meeting." : "M.O.M is joining. Admit it in Meet."); if (r.id) location.hash = r.id; }
+    catch (e) { $("msg").textContent = e.message; } $("go").disabled = false;
+  };
+}
+</script>
+</body>
+</html>

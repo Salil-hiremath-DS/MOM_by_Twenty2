@@ -1,0 +1,29 @@
+{
+  "timeZone": "Asia/Kolkata",
+  "runtimeVersion": "V8",
+  "exceptionLogging": "STACKDRIVER",
+  "dependencies": {
+    "enabledAdvancedServices": [{"userSymbol": "Calendar", "serviceId": "calendar", "version": "v3"}]
+  },
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/calendar.addons.execute",
+    "https://www.googleapis.com/auth/calendar.addons.current.event.read",
+    "https://www.googleapis.com/auth/calendar.readonly",
+    "https://www.googleapis.com/auth/script.external_request",
+    "https://www.googleapis.com/auth/script.scriptapp",
+    "https://www.googleapis.com/auth/userinfo.email",
+    "openid"
+  ],
+  "urlFetchWhitelist": ["https://MOM_HOST/"],
+  "addOns": {
+    "common": {
+      "name": "M.O.M by Twenty2",
+      "logoUrl": "https://MOM_HOST/static/icon128.png",
+      "homepageTrigger": {"runFunction": "onHomepage", "enabled": true}
+    },
+    "calendar": {
+      "eventOpenTrigger": {"runFunction": "onEventOpen"},
+      "currentEventAccess": "READ"
+    }
+  }
+}
