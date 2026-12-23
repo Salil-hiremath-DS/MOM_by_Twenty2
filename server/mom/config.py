@@ -1,15 +1,15 @@
 """M.O.M by Twenty2 (POC) — configuration. Every knob is an environment variable; secrets are read from files, never logged."""
 import os, secrets as _secrets
 
-HOME = os.environ.get("MOM_HOME", "/home/gpu2/mom")
+HOME = os.environ.get("MOM_HOME", "/mom")
 DATA = os.environ.get("MOM_DATA", f"{HOME}/data")                     # sqlite db + per-meeting audio
 DB_PATH = f"{DATA}/mom.sqlite3"
 AUDIO_DIR = f"{DATA}/audio"
 
 # ASR = the deployed V9.1 endpoint. Base URLs are separate so tests can point at a local fake.
-ASR_WS = os.environ.get("MOM_ASR_WS", "wss://http.wdoc2rrk4s.ss-in.s9t.tech")
-ASR_HTTP = os.environ.get("MOM_ASR_HTTP", "https://http.wdoc2rrk4s.ss-in.s9t.tech")
-ASR_KEY_FILE = os.environ.get("MOM_ASR_KEY_FILE", "/home/gpu2/td_viewer_lab/secrets/ss_token")
+ASR_HTTP = os.environ.get("MOM_ASR_HTTP", "https://http.wdoc2rrk4s.ss-in.s9t.tech").rstrip("/")
+ASR_WS = (os.environ.get("MOM_ASR_WS") or "ws" + ASR_HTTP.removeprefix("http")).rstrip("/")      # empty = same host as MOM_ASR_HTTP
+ASR_KEY_FILE = os.environ.get("MOM_ASR_KEY_FILE", f"{HOME}/secrets/asr_key")
 ASR_REST_MAX_S = float(os.environ.get("MOM_ASR_REST_MAX_S", "4500"))   # /transcribe body limit is 50 MB: MP3 ~36 MB/h -> up to 75 min per request
 ASR_WAV_MAX_S = float(os.environ.get("MOM_ASR_WAV_MAX_S", "900"))     # fallback if MP3 is refused: WAV, 15 min (29 MB) per request
 FINAL_RETRY_S = float(os.environ.get("MOM_FINAL_RETRY_S", "1800"))    # keep retrying the final pass while the endpoint is down
@@ -23,7 +23,7 @@ LLM_DEVICE = os.environ.get("MOM_LLM_DEVICE", "cuda:1")
 LLM_SINGLE_PASS_TOKENS = int(os.environ.get("MOM_LLM_SINGLE_PASS_TOKENS", "120000"))
 
 VIDEO_ENABLED = os.environ.get("MOM_VIDEO", "0") == "1"                # record cameras + shared screen (Attendee MP4), compressed after the meeting
-VIDEO_RAW_DIR = os.environ.get("MOM_VIDEO_RAW_DIR", "/mnt/hdd30_1/mom/attendee_rec/done")   # where Attendee drops finished raw recordings
+VIDEO_RAW_DIR = os.environ.get("MOM_VIDEO_RAW_DIR", "/recordings/done")   # where Attendee drops finished raw recordings
 MAX_ACTIVE = int(os.environ.get("MOM_MAX_ACTIVE", "50"))                # meetings recording at once
 MIN_FREE_GB = float(os.environ.get("MOM_MIN_FREE_GB", "10"))            # refuse new meetings below this much free disk
 BACKUP_ENABLED = os.environ.get("MOM_BACKUP", "0") == "1"             # nightly Our_GPU copy + weekly HF push (production only)
@@ -58,4 +58,6 @@ def secret(name: str, make: bool = False) -> str:
     return open(p).read().strip() if os.path.exists(p) else ""
 
 def asr_headers() -> dict:
-    return {"Authorization": "Bearer " + open(ASR_KEY_FILE).read().strip()} if os.path.exists(ASR_KEY_FILE) else {}
+    """SIMPLISMART_AUTH_TOKEN from the environment, else the key file"""
+    k = os.environ.get("SIMPLISMART_AUTH_TOKEN", "").strip() or (open(ASR_KEY_FILE).read().strip() if os.path.isfile(ASR_KEY_FILE) else "")
+    return {"Authorization": "Bearer " + k} if k else {}

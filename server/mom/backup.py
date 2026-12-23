@@ -12,9 +12,9 @@ import base64, datetime as dt, hashlib, hmac, io, json, logging, os, secrets as 
 from . import config as C, db
 
 log = logging.getLogger("mom.backup")
-REMOTE = os.environ.get("MOM_BACKUP_REMOTE", "rdp@10.0.0.3")
-REMOTE_DIR = os.environ.get("MOM_BACKUP_DIR", "/media/rdp/nvme0n1/mom_backup")
-REMOTE_KEY_PATH = os.environ.get("MOM_BACKUP_KEYCOPY", "/home/rdp/.config/mom/archive_key")
+REMOTE = os.environ.get("MOM_BACKUP_REMOTE", "")
+REMOTE_DIR = os.environ.get("MOM_BACKUP_DIR", "mom_backup")
+REMOTE_KEY_PATH = os.environ.get("MOM_BACKUP_KEYCOPY", ".config/mom/archive_key")
 OUTBOX = f"{C.DATA}/outbox"                      # encrypted bundles waiting for the weekly Hugging Face push
 MAGIC, CHUNK = b"MOMA1\n", 4 * 1024 * 1024
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))

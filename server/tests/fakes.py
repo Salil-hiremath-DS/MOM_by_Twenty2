@@ -11,7 +11,11 @@ import numpy as np, soundfile as sf, uvicorn, websockets
 from fastapi import FastAPI, WebSocket, Request, HTTPException
 
 SR = 16000
-AMI, _ = sf.read("/home/gpu2/diar_bench/out/ami_sdm_test/0004.wav", dtype="int16", start=SR * 300, frames=SR * 400)
+if os.environ.get("FAKE_AUDIO"):   # any 16 kHz mono speech WAV of 12 min or more
+    AMI, _ = sf.read(os.environ["FAKE_AUDIO"], dtype="int16", start=SR * 300, frames=SR * 400)
+else:                               # no file: bursts of noise with silences, enough for the fakes (they only look at loudness)
+    _r = np.random.default_rng(1); _t = np.arange(SR * 400)
+    AMI = (_r.normal(0, 900, SR * 400) * ((_t // (SR * 2)) % 3 < 2)).astype(np.int16)
 DOWN = {"v": False}
 
 def voiced(x, thr=30, min_s=0.6):   # AMI far-field audio: frame mean |x| ~60-120; silence padding is exactly 0
@@ -141,9 +145,9 @@ async def leave(bid: str): BOTS[bid]["state"] = "ended"; BOTS[bid]["left"] = Tru
 async def dbg(bid: str): return BOTS[bid]
 
 async def main():
-    s1 = uvicorn.Server(uvicorn.Config(asr, host="127.0.0.1", port=18990, log_level="warning"))
-    s2 = uvicorn.Server(uvicorn.Config(att, host="127.0.0.1", port=18991, log_level="warning"))
-    s3 = uvicorn.Server(uvicorn.Config(llm, host="127.0.0.1", port=18992, log_level="warning"))
+    s1 = uvicorn.Server(uvicorn.Config(asr, host=os.environ.get("FAKE_HOST", "127.0.0.1"), port=18990, log_level="warning"))
+    s2 = uvicorn.Server(uvicorn.Config(att, host=os.environ.get("FAKE_HOST", "127.0.0.1"), port=18991, log_level="warning"))
+    s3 = uvicorn.Server(uvicorn.Config(llm, host=os.environ.get("FAKE_HOST", "127.0.0.1"), port=18992, log_level="warning"))
     await asyncio.gather(s1.serve(), s2.serve(), s3.serve())
 if __name__ == "__main__":
     asyncio.run(main())

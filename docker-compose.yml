@@ -1,0 +1,165 @@
+# M.O.M: server + meeting bot (app, bot worker, helper worker, scheduler) + Postgres + Redis + daily database copy.
+# All settings are in .env, the bot's generated passwords are in secrets/bot.env. First run: ./bootstrap/setup.sh
+name: ${COMPOSE_PROJECT_NAME:-mom}
+
+x-logging: &logging {driver: json-file, options: {max-size: 50m, max-file: "5"}}
+
+x-bot: &bot
+  image: ${MOM_BOT_IMAGE:-mom-bot:local}
+  restart: unless-stopped
+  logging: *logging
+  env_file: [./secrets/bot.env]
+  environment: &bot_env
+    DJANGO_SETTINGS_MODULE: attendee.settings.mom
+    POSTGRES_HOST: postgres
+    POSTGRES_DB: attendee
+    POSTGRES_USER: attendee
+    DATABASE_CONN_MAX_AGE: "60"
+    REDIS_URL: redis://redis:6379/5
+    ALLOWED_HOSTS: attendee-app,localhost,127.0.0.1
+    MOM_WS_PREFIXES: ws://mom:8970
+    BOT_SOFT_TIME_LIMIT_S: ${BOT_SOFT_TIME_LIMIT_S:-16200}
+    ENABLE_CHROME_SANDBOX: "false"
+    SAVE_DEBUG_RECORDINGS: never
+    TIME_ZONE: ${TZ:-Asia/Kolkata}
+  networks: [mom]
+
+x-after-init: &after_init
+  attendee-init: {condition: service_completed_successfully}
+
+services:
+  postgres:
+    image: postgres:15.3-alpine
+    restart: unless-stopped
+    logging: *logging
+    command: ["postgres", "-c", "max_connections=400", "-c", "shared_buffers=256MB"]
+    env_file: [./secrets/bot.env]
+    environment: {POSTGRES_DB: attendee, POSTGRES_USER: attendee, PGDATA: /data/postgres}
+    volumes: [pg:/data/postgres]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U attendee -d attendee"], interval: 5s, timeout: 5s, retries: 30}
+    networks: [mom]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *logging
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes: [redis:/data]
+    healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 5s, retries: 30}
+    networks: [mom]
+
+  attendee-init:                      # one-shot: update the database, create M.O.M's API key (first run), prepare the recordings folder
+    <<: *bot
+    build: ./bot
+    restart: "no"
+    user: "0:0"
+    entrypoint: []
+    command: ["python", "/bootstrap/attendee_init.py"]
+    working_dir: /attendee
+    environment: {<<: *bot_env, PYTHONPATH: /attendee, MOM_UID: "${MOM_UID:-1001}", MOM_GID: "${MOM_GID:-1001}"}
+    volumes:
+      - ./bootstrap:/bootstrap:ro
+      - ${MOM_STATE_DIR:-./state}/secrets:/secrets
+      - recordings:/recordings
+    depends_on: {postgres: {condition: service_healthy}, redis: {condition: service_healthy}}
+
+  attendee-app:                       # the bot's API, reachable only inside this network
+    <<: *bot
+    entrypoint: []
+    command: ["gunicorn", "attendee.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--threads", "4", "--timeout", "120"]
+    healthcheck: {test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 3)"], interval: 10s, timeout: 5s, retries: 12}
+    depends_on: *after_init
+
+  bot-worker:                         # one Chrome per meeting. More machines or more meetings: docker compose up -d --scale bot-worker=3
+    <<: *bot
+    command: ["celery", "-A", "attendee", "worker", "-l", "INFO", "-Q", "bots", "-c", "${BOTS_PER_WORKER:-12}", "--prefetch-multiplier", "1", "--without-gossip", "--without-mingle"]
+    shm_size: ${BOT_SHM_SIZE:-8gb}
+    ulimits: {nofile: {soft: 65536, hard: 65536}}
+    stop_grace_period: ${BOT_STOP_GRACE:-2m}
+    group_add: ["${MOM_GID:-1001}"]
+    environment:
+      <<: *bot_env
+      ATTENDEE_LOCAL_RECORDING_DIR: /recordings
+      ATTENDEE_SCREEN_FPS: ${MOM_VIDEO_FPS:-60}
+      ATTENDEE_SCREEN_CRF: "17"
+      ATTENDEE_SCREEN_PRESET: ultrafast
+      ATTENDEE_MEET_CAPTIONS_OFF: "true"
+    volumes: [recordings:/recordings]
+    depends_on: *after_init
+
+  helper-worker:                      # short background tasks, kept away from the bots
+    <<: *bot
+    command: ["celery", "-A", "attendee", "worker", "-l", "INFO", "-Q", "celery", "-c", "4", "--without-gossip", "--without-mingle"]
+    depends_on: *after_init
+
+  attendee-scheduler:
+    <<: *bot
+    entrypoint: []
+    command: ["python", "manage.py", "run_scheduler"]
+    depends_on: *after_init
+
+  mom:
+    image: ${MOM_IMAGE:-mom-server:local}
+    build: ./server
+    restart: unless-stopped
+    logging: *logging
+    user: "${MOM_UID:-1001}:${MOM_GID:-1001}"
+    ports: ["${MOM_BIND:-127.0.0.1}:${MOM_HOST_PORT:-8970}:8970"]
+    ulimits: {nofile: {soft: 65536, hard: 65536}}
+    stop_grace_period: 40s
+    environment: &mom_env
+      MOM_LLM_URL: ${MOM_LLM_URL:?set MOM_LLM_URL in .env}
+      MOM_LLM_MODEL: ${MOM_LLM_MODEL:-}
+      MOM_LLM_API_KEY: ${MOM_LLM_API_KEY:-}
+      MOM_LLM_TIMEOUT_S: ${MOM_LLM_TIMEOUT_S:-900}
+      MOM_LLM_WORKERS: ${MOM_LLM_WORKERS:-6}
+      MOM_LLM_REPETITION_PENALTY: ${MOM_LLM_REPETITION_PENALTY-1.0}
+      MOM_AUTO_RESUMMARY_S: ${MOM_AUTO_RESUMMARY_S:-600}
+      MOM_AUTO_RESUMMARY_MAX: ${MOM_AUTO_RESUMMARY_MAX:-24}
+      MOM_ASR_HTTP: ${MOM_ASR_HTTP:?set MOM_ASR_HTTP in .env}
+      MOM_ASR_WS: ${MOM_ASR_WS:-}
+      SIMPLISMART_AUTH_TOKEN: ${SIMPLISMART_AUTH_TOKEN:?set SIMPLISMART_AUTH_TOKEN in .env}
+      MOM_ASR_CONCURRENCY: ${MOM_ASR_CONCURRENCY:-8}
+      MOM_ATTENDEE: http://attendee-app:8000
+      MOM_CALLBACK: ws://mom:8970
+      MOM_BOT_NAME: ${MOM_BOT_NAME:-M.O.M by Twenty2}
+      MOM_MAX_ACTIVE: ${MOM_MAX_ACTIVE:-12}
+      MOM_MAX_MEETING_S: ${MOM_MAX_MEETING_S:-14400}
+      MOM_VIDEO: ${MOM_VIDEO:-1}
+      MOM_VIDEO_RAW_DIR: /recordings/done
+      MOM_VIDEO_FPS: ${MOM_VIDEO_FPS:-60}
+      MOM_VIDEO_PARALLEL: ${MOM_VIDEO_PARALLEL:-2}
+      MOM_PUBLIC_BASE: ${MOM_PUBLIC_BASE:?set MOM_PUBLIC_BASE in .env}
+      MOM_GOOGLE_AUDIENCES: ${MOM_GOOGLE_AUDIENCES:-}
+      MOM_GOOGLE_WEB_CLIENT_ID: ${MOM_GOOGLE_WEB_CLIENT_ID:-}
+      MOM_ALLOWED_DOMAIN: ${MOM_ALLOWED_DOMAIN:-shiprocket.com}
+      MOM_MAX_USERS: ${MOM_MAX_USERS:-10}
+      MOM_SUPPORT_EMAIL: ${MOM_SUPPORT_EMAIL:-}
+      MOM_RETENTION_DAYS: ${MOM_RETENTION_DAYS:-90}
+      MOM_MIN_FREE_GB: ${MOM_MIN_FREE_GB:-20}
+      MOM_BACKUP: "0"
+      TZ: ${TZ:-Asia/Kolkata}
+    volumes:
+      - ${MOM_STATE_DIR:-./state}:/mom
+      - recordings:/recordings
+    depends_on: {attendee-app: {condition: service_healthy}}
+    networks: [mom]
+
+  db-backup:                          # daily copy of M.O.M's database, last 14 kept in MOM_STATE_DIR/backups
+    image: ${MOM_IMAGE:-mom-server:local}
+    restart: unless-stopped
+    logging: *logging
+    user: "${MOM_UID:-1001}:${MOM_GID:-1001}"
+    entrypoint: ["python", "/app/tools/db_backup.py", "--loop"]
+    healthcheck: {disable: true}
+    environment: {MOM_DB_BACKUP_KEEP: "${MOM_DB_BACKUP_KEEP:-14}"}
+    volumes: ["${MOM_STATE_DIR:-./state}:/mom"]
+    depends_on: {mom: {condition: service_healthy}}
+    networks: [mom]
+
+networks:
+  mom: {}
+volumes:
+  pg: {}
+  redis: {}
+  recordings: {}

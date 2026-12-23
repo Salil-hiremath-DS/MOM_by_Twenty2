@@ -1,0 +1,12 @@
+fastapi==0.165.0
+uvicorn==0.54.0
+websockets==17.4
+pydantic==2.14.4
+starlette==1.10.0
+cryptography==50.0.2
+httpx==0.28.1
+huggingface_hub==2.3.0
+rapidfuzz==3.14.6
+numpy==2.5.4
+soundfile==0.14.0
+requests==2.34.2

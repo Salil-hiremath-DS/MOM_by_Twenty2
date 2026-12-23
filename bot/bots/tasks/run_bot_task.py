@@ -10,8 +10,12 @@ from bots.bot_controller import BotController
 logger = logging.getLogger(__name__)
 
 
-@shared_task(bind=True, soft_time_limit=3600)
+@shared_task(bind=True, soft_time_limit=int(os.getenv("BOT_SOFT_TIME_LIMIT_S", "3600")))
 def run_bot(self, bot_id):
+    # M.O.M: with late acknowledgement a task comes back when its worker died. That meeting's bot is gone; never start it a second time.
+    if (self.request.delivery_info or {}).get("redelivered"):
+        logger.warning(f"Not running bot {bot_id} again: its worker stopped while it was running")
+        return
     logger.info(f"Running bot {bot_id}")
     bot_controller = BotController(bot_id)
     bot_controller.run()

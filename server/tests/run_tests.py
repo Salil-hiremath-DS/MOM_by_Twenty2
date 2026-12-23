@@ -4,16 +4,20 @@ import json, os, shutil, signal, subprocess, sys, time, urllib.parse
 import httpx
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PY = "/home/gpu2/gemmaSTT/.venv_serve/bin/python"
-DATA = "/home/gpu2/mom_test_data"
+PY = sys.executable
+DATA = os.environ.get("MOM_TEST_DATA", "/tmp/mom_test_data")
 MOM = "http://127.0.0.1:8975"; ASR = "http://127.0.0.1:18990"; ATT = "http://127.0.0.1:18991"
 H = {"x-dev-user": "tester@shiprocket.com"}
-ENV = dict(os.environ, PYTHONPATH=f"{ROOT}:/home/gpu2/mom/pylib", MOM_HOME="/home/gpu2/mom", MOM_DATA=DATA,
-           MOM_ASR_WS="ws://127.0.0.1:18990", MOM_ASR_HTTP=ASR, MOM_ATTENDEE=ATT, MOM_CALLBACK="ws://127.0.0.1:8975",
+ENV = dict(os.environ, PYTHONPATH=f"{ROOT}:" + os.environ.get("PYTHONPATH", ""), MOM_HOME=os.environ.get("MOM_HOME", "/tmp/mom_test_home"), MOM_DATA=DATA,
+           MOM_ASR_WS="ws://127.0.0.1:18990", MOM_ASR_HTTP=ASR, MOM_VIDEO_RAW_DIR=f"{DATA}/raw", MOM_ATTENDEE=ATT, MOM_CALLBACK="ws://127.0.0.1:8975",
            MOM_AUTH_DEV="1", MOM_POLL_S="1", MOM_JOIN_TIMEOUT_S="20", MOM_IDLE_END_S="10", MOM_ASR_REST_MAX_S="20",
            MOM_FINAL_RETRY_S="120", MOM_MAX_ACTIVE="3", MOM_LLM_DEVICE="cuda:0", CUDA_VISIBLE_DEVICES="1", HF_HUB_OFFLINE="1",
            MOM_PUBLIC_BASE=MOM, MOM_INVITED_GRACE_S="4", MOM_AUTO_JOIN_WAIT_S="20", MOM_LIVE_EVERY_S="4", MOM_LIVE_DETECT_S="8",
            MOM_MIN_FREE_GB="2")
+for _k in ("attendee_api_key", "asr_key"):                     # the fakes accept any key; the clients need a non-empty one
+    _p = os.path.join(ENV["MOM_HOME"], "secrets", _k)
+    if not os.path.exists(_p):
+        os.makedirs(os.path.dirname(_p), mode=0o700, exist_ok=True); open(_p, "w").write("test-key")
 procs = {}; results = []
 
 def start_mom(extra=None):

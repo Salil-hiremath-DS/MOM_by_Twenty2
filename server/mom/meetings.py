@@ -93,7 +93,8 @@ async def join(meeting_url: str, lang: str, user: str, title: str = None, invite
             "websocket_settings": {"per_participant_audio": {"url": f"{C.CALLBACK_BASE}/attendee/audio/{C.secret('callback_key', make=True)}/{mid}", "sample_rate": 16000}},
             "deduplication_key": f"mom-{mid}"}                    # a retried request never creates a second bot
     last = None
-    for attempt in range(3):
+    if not C.secret("attendee_api_key"): last = "bot API key is missing (secrets/attendee_api_key)"
+    for attempt in range(3 if last is None else 0):
         try:
             async with httpx.AsyncClient(timeout=30) as c:
                 r = await c.post(f"{C.ATTENDEE}/api/v1/bots", json=body, headers=att_headers())

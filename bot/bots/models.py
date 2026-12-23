@@ -1351,6 +1351,8 @@ class Bot(models.Model):
     def create_debug_recording(self):
         if os.getenv("SAVE_DEBUG_RECORDINGS", "false") == "true":
             return True
+        if os.getenv("SAVE_DEBUG_RECORDINGS") == "never":  # M.O.M: no second screen recording next to the real one
+            return False
 
         from bots.meeting_url_utils import meeting_type_from_url
 

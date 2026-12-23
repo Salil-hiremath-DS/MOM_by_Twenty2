@@ -17,8 +17,8 @@ SITE_PATHS = ("/", "/about")                    # the intro website (exact paths
 
 @app.middleware("http")
 async def guard(request: Request, call_next):
-    # through the tunnel (Cf-Connecting-Ip set) only the API, minutes links, static files and health are reachable
-    if request.headers.get("cf-connecting-ip") and not (request.url.path in SITE_PATHS or request.url.path.startswith(PUBLIC_PATHS)):
+    # from outside this machine only the API, minutes links, static files and health are reachable
+    if not auth.is_local(request) and not (request.url.path in SITE_PATHS or request.url.path.startswith(PUBLIC_PATHS)):
         return JSONResponse({"error": "not found"}, status_code=404)
     resp = await call_next(request)
     resp.headers["x-frame-options"] = "DENY"; resp.headers.setdefault("cache-control", "no-store")   # endpoints that set their own caching keep it
@@ -207,9 +207,13 @@ async def api_rebuild(request: Request, mid: str):
     if not await M.reprocess(mid): raise HTTPException(409, "this meeting cannot be rebuilt (still running, or its recording was deleted)")
     return {"ok": True, "state": "finalizing"}
 
+@app.exception_handler(json.JSONDecodeError)
+async def bad_json(request: Request, exc): return JSONResponse({"error": "the request body is not valid JSON"}, status_code=400)
+
 @app.get("/health")
-async def health():
+async def health(request: Request):
     free = recording.disk_free_gb()
+    if not auth.is_local(request): return {"ok": free >= C.MIN_FREE_GB}      # outside: no hosts, paths or counts
     return {"ok": free >= C.MIN_FREE_GB, "active": db.count_active(), "open": len(db.by_state(db.OPEN)), "max_active": C.MAX_ACTIVE,
             "disk_free_gb": round(free, 1), "asr": asr.POOL.health(), "minutes": summarizer.health(), "backup": backup.health() if C.BACKUP_ENABLED else None}
 

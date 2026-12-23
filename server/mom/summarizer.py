@@ -509,7 +509,17 @@ def write_minutes(model, transcript: str, minutes_long: float, title: str = None
     return render(card, note)
 
 # ---------------- remote model: vLLM on a GPU (many meetings at once) ----------------
-LLM_URL = os.environ.get("MOM_LLM_URL", "http://127.0.0.1:8981/v1")
+LLM_URL = os.environ.get("MOM_LLM_URL", "http://127.0.0.1:8981/v1").rstrip("/")   # OpenAI-compatible base URL (ends in /v1)
+LLM_MODEL = os.environ.get("MOM_LLM_MODEL", "")                     # model id on the endpoint; empty = the first one it lists
+LLM_KEY_FILE = os.environ.get("MOM_LLM_API_KEY_FILE", "")           # optional bearer key, read from a file, never logged
+LLM_TIMEOUT_S = float(os.environ.get("MOM_LLM_TIMEOUT_S", "900"))
+LLM_REP_PEN = os.environ.get("MOM_LLM_REPETITION_PENALTY", "1.0")   # vLLM extra; set empty for endpoints that reject it
+LOCAL_FALLBACK = os.environ.get("MOM_LLM_LOCAL_FALLBACK", "1") == "1"   # 0 in the container: no model inside, endpoint only
+NO_ENDPOINT = "Minutes could not be generated yet: the minutes model is not reachable. The transcript is complete; M.O.M retries automatically."
+
+def _llm_headers():
+    k = os.environ.get("MOM_LLM_API_KEY", "").strip() or (open(LLM_KEY_FILE).read().strip() if LLM_KEY_FILE and os.path.isfile(LLM_KEY_FILE) else "")
+    return {"Authorization": "Bearer " + k} if k else {}
 LLM_WORKERS = int(os.environ.get("MOM_LLM_WORKERS", "6"))           # meetings summarised at once when vLLM is up
 LOCAL_LOCK = threading.Lock()                                         # at most one in-process model (GPU or CPU) at a time
 _remote = {"ok": False, "checked": 0.0, "model": None}
@@ -519,23 +529,34 @@ def remote_ok():
     if time.time() - _remote["checked"] < 20: return _remote["ok"]
     import httpx
     try:
-        r = httpx.get(f"{LLM_URL}/models", timeout=3); d = r.json()["data"]
-        _remote.update(ok=r.status_code == 200 and bool(d), model=d[0]["id"] if d else None)
+        r = httpx.get(f"{LLM_URL}/models", timeout=5, headers=_llm_headers()); ids = [x["id"] for x in r.json()["data"]]
+        _remote.update(ok=r.status_code == 200 and bool(ids) and (not LLM_MODEL or LLM_MODEL in ids), model=LLM_MODEL or (ids[0] if ids else None))
     except Exception:
         _remote.update(ok=False)
     _remote["checked"] = time.time(); return _remote["ok"]
 
 class RemoteModel:
     def tokens(self, text):
-        if _tok["t"] is None:
-            from transformers import AutoTokenizer
-            _tok["t"] = AutoTokenizer.from_pretrained(C.LLM_PATH)
-        return len(_tok["t"](text)["input_ids"])
+        # local tokenizer if the model folder is there; else the endpoint's /tokenize (vLLM); else a careful guess (2 characters per token)
+        if _tok["t"] is None and os.path.isdir(C.LLM_PATH):
+            try:
+                from transformers import AutoTokenizer
+                _tok["t"] = AutoTokenizer.from_pretrained(C.LLM_PATH)
+            except Exception as e: log.warning("tokenizer: %s", type(e).__name__)
+        if _tok["t"] is not None: return len(_tok["t"](text)["input_ids"])
+        if not _tok.get("no_api"):
+            import httpx
+            try:
+                r = httpx.post(LLM_URL.removesuffix("/v1") + "/tokenize", json={"model": _remote["model"], "prompt": text}, headers=_llm_headers(), timeout=60)
+                r.raise_for_status(); return int(r.json()["count"])
+            except Exception: _tok["no_api"] = True
+        return len(text) // 2 + 1
     def gen(self, prompt, max_new=1500, system=None):
         import httpx
-        r = httpx.post(f"{LLM_URL}/chat/completions", timeout=900, json={
+        r = httpx.post(f"{LLM_URL}/chat/completions", timeout=LLM_TIMEOUT_S, headers=_llm_headers(), json={
             "model": _remote["model"], "messages": [{"role": "system", "content": system or SYSTEM}, {"role": "user", "content": prompt}],
-            "temperature": 0, "max_tokens": max_new, "repetition_penalty": 1.0, "response_format": {"type": "json_object"}})
+            "temperature": 0, "max_tokens": max_new, "response_format": {"type": "json_object"},
+            **({"repetition_penalty": float(LLM_REP_PEN)} if LLM_REP_PEN else {})})
         r.raise_for_status(); return r.json()["choices"][0]["message"]["content"].strip()
     def close(self): pass
 
@@ -554,12 +575,14 @@ def _job(mid):
     if remote_ok():
         for attempt in (1, 2, 3):
             try:
-                _finish(mid, write_minutes(RemoteModel(), text, minutes_long, m.get("title")), os.path.basename(C.LLM_PATH) + "/vllm", attempt); return
+                _finish(mid, write_minutes(RemoteModel(), text, minutes_long, m.get("title")), os.path.basename(str(_remote["model"] or C.LLM_PATH)) + "/remote", attempt); return
             except Exception as e:
                 log.warning("summary %s (vllm) attempt %d: %s", mid, attempt, type(e).__name__); db.event(mid, "summary_error", "vllm " + type(e).__name__)
                 _remote["checked"] = 0
                 if not remote_ok(): break
                 time.sleep(3 * attempt)
+    if not LOCAL_FALLBACK:
+        db.update(mid, state="done", error=NO_ENDPOINT, note=None); db.event(mid, "summary_error", "endpoint not reachable"); return
     with LOCAL_LOCK:
         _local_job(mid, m, text, minutes_long)
 

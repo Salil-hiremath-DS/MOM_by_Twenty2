@@ -13,7 +13,7 @@ import numpy as np
 from . import config as C, db, recording
 
 log = logging.getLogger("mom.video")
-FFMPEG = os.environ.get("MOM_FFMPEG", "/home/gpu2/gemmaSTT/.venv_stt/bin/ffmpeg")
+FFMPEG = os.environ.get("MOM_FFMPEG", "ffmpeg")
 HEIGHT = int(os.environ.get("MOM_VIDEO_HEIGHT", "1080"))
 FPS = int(os.environ.get("MOM_VIDEO_FPS", "60"))
 CRF = int(os.environ.get("MOM_VIDEO_CRF", "18"))
@@ -309,20 +309,31 @@ async def build(mid):
         db.update(mid, video=1); db.event(mid, "video_ok", json.dumps(r))
     except Exception as e:
         log.warning("video %s: %s", mid, e)
-        try: db.event(mid, "video_error", str(e)[:300])
+        try: db.event(mid, "video_error", str(e)[:300])                # sweep_loop tries again, RETRIES times in all
         except Exception: pass
     finally:
         BUSY.discard(mid)
 
+RETRIES = int(os.environ.get("MOM_VIDEO_RETRIES", "4"))
+RAW_KEEP_S = float(os.environ.get("MOM_VIDEO_RAW_KEEP_S", str(7 * 86400)))   # a raw video that could not be compressed is kept this long
+
+def failed_builds() -> list:
+    """meetings whose compression failed, still have their raw file and have tries left"""
+    with db.conn() as c:
+        rows = c.execute("""SELECT m.id, m.bot_id FROM meetings m JOIN events e ON e.meeting_id=m.id AND e.kind='video_error'
+                            WHERE m.bot_id IS NOT NULL GROUP BY m.id HAVING COUNT(*) < ? AND MAX(e.ts) < ?""", (RETRIES, time.time() - 600)).fetchall()
+    return [r[0] for r in rows if r[0] not in BUSY and raw_files(r[1])]
+
 async def sweep_loop():
-    """every 10 min: delete empty raw files (bots that never got in leave a 0-byte MP4) and raw files nobody picked up in 2 days"""
+    """every 10 min: delete empty raw files (bots that never got in leave a 0-byte MP4) and raw files nobody picked up in RAW_KEEP_S; try failed videos again"""
     while True:
         try:
             now = time.time()
             for f in glob.glob(f"{C.VIDEO_RAW_DIR}/*.mp4") if os.path.isdir(C.VIDEO_RAW_DIR) else []:
                 st = os.stat(f)
-                if (st.st_size == 0 and now - st.st_mtime > 600) or now - st.st_mtime > 2 * 86400:
+                if (st.st_size == 0 and now - st.st_mtime > 600) or now - st.st_mtime > RAW_KEEP_S:
                     os.remove(f); log.info("video sweep: removed %s (%d bytes)", os.path.basename(f), st.st_size)
+            for mid in await asyncio.to_thread(failed_builds): log.info("video %s: trying again", mid); await build(mid)
         except Exception as e:
             log.warning("video sweep: %s", type(e).__name__)
         await asyncio.sleep(600)

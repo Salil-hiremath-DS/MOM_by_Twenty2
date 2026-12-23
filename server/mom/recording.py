@@ -9,7 +9,7 @@ from . import config as C
 
 log = logging.getLogger("mom.rec")
 SR = 16000
-FFMPEG = os.environ.get("MOM_FFMPEG", "/home/gpu2/gemmaSTT/.venv_stt/bin/ffmpeg")
+FFMPEG = os.environ.get("MOM_FFMPEG", "ffmpeg")
 MIX_KBPS, TRACK_KBPS, PEAK_BINS = 24, 16, 1200
 _BUILDS = None                                    # at most MOM_REC_PARALLEL recordings are built at once (CPU), others wait
 

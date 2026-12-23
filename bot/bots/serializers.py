@@ -8,6 +8,9 @@ from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
+# M.O.M: plain ws:// is accepted only for these exact prefixes (same host or the private compose network), comma separated
+MOM_WS_PREFIXES = [p.strip().rstrip("/") + "/" for p in os.getenv("MOM_WS_PREFIXES", "ws://127.0.0.1:8970").split(",") if p.strip().startswith("ws://")]
+
 import jsonschema
 from dateutil.relativedelta import relativedelta
 from django.utils import timezone
@@ -1625,7 +1628,7 @@ class CreateBotSerializer(BotValidationMixin, serializers.Serializer):
             if audio_type in value and value.get(audio_type):
                 audio_url = value.get(audio_type, {}).get("url")
                 if audio_url:
-                    if not (audio_url.lower().startswith("wss://") or audio_url.lower().startswith("ws://127.0.0.1:8970/")):  # MOM local pilot: same-host MOM server
+                    if not (audio_url.lower().startswith("wss://") or any(audio_url.startswith(p) for p in MOM_WS_PREFIXES)):  # M.O.M on the same host or compose network
                         raise serializers.ValidationError({audio_type: {"url": "URL must start with wss://"}})
 
         # Make sure we haven't hit the case where both webcam and screenshare are disabled

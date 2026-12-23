@@ -1,12 +1,12 @@
 """Open an encrypted M.O.M archive bundle.
 Usage: python tools/restore.py <bundle.bin> <output_folder> [--key /path/to/archive_key]
-The key is /home/gpu2/mom/secrets/archive_key (copy on Our_GPU: /home/rdp/.config/mom/archive_key). Output: meeting.json,
+The key is $MOM_HOME/secrets/archive_key (a copy is on the backup machine). Output: meeting.json,
 recording.webm, peaks.json, tracks/*.opus."""
 import argparse, base64, io, os, sys, tarfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("bundle"); ap.add_argument("out"); ap.add_argument("--key", default="/home/gpu2/mom/secrets/archive_key")
+    ap = argparse.ArgumentParser(); ap.add_argument("bundle"); ap.add_argument("out"); ap.add_argument("--key", default=os.path.join(os.environ.get("MOM_HOME", "/mom"), "secrets/archive_key"))
     a = ap.parse_args()
     from mom.backup import decrypt_stream
     k = base64.b64decode(open(a.key).read().strip())

@@ -1,0 +1,11 @@
+# stack test: fake speech and minutes endpoints next to the real M.O.M, the real bot API and real Chrome bots
+services:
+  fakes:
+    image: ${MOM_IMAGE:-mom-server:local}
+    entrypoint: ["python", "/app/tests/fakes.py"]
+    environment: {FAKE_HOST: 0.0.0.0}
+    healthcheck: {disable: true}
+    networks: [mom]
+  mom:
+    environment: {MOM_AUTH_DEV: "1", MOM_JOIN_TIMEOUT_S: "90"}
+    depends_on: {fakes: {condition: service_started}}
